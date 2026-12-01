@@ -282,7 +282,204 @@
     }
   });
 
-  /* 4 — Whole steps & half steps ------------------------------------------ */
+  /* 4 — Meet the piano keyboard -------------------------------------------- */
+  var LETTER_OF = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
+  var BLACK_NAME = { 1: 'C♯ / D♭', 3: 'D♯ / E♭', 6: 'F♯ / G♭', 8: 'G♯ / A♭', 10: 'A♯ / B♭' };
+  var KB_FROM = 60;
+  var KB_OCT = 2;
+
+  function kbKeys(test) {
+    var out = [];
+    for (var m = KB_FROM; m < KB_FROM + 12 * KB_OCT; m++) { if (test(m % 12, m)) out.push(m); }
+    return out;
+  }
+
+  slides.push({
+    id: 'keyboard', part: 'key',
+    mount: function (stage, L) {
+      var st = L.state;
+      st.mode = st.mode || 'tour';
+      st.kbStreak = st.kbStreak || 0;
+      st.kbBest = st.kbBest || 0;
+      var captions = tk('slides.keyboard.steps');
+
+      var whites = kbKeys(function (pc) { return LETTER_OF[pc] !== undefined; });
+      var blacks = kbKeys(function (pc) { return LETTER_OF[pc] === undefined; });
+      var group2 = kbKeys(function (pc) { return pc === 1 || pc === 3; });
+      var group3 = kbKeys(function (pc) { return pc === 6 || pc === 8 || pc === 10; });
+      var cKeys = kbKeys(function (pc) { return pc === 0; });
+      var fKeys = kbKeys(function (pc) { return pc === 5; });
+      var octave = kbKeys(function (pc, m) { return m >= 60 && m <= 72; });
+
+      // Each tour step: highlights (hl = strong, hl2 = soft) + optional sound.
+      var STEPS = [
+        { hl: [[blacks, 'hl'], [whites, 'hl2']] },
+        { hl: [[group2, 'hl']], notes: [61, 63] },
+        { hl: [[group3, 'hl']], notes: [66, 68, 70] },
+        { hl: [[cKeys, 'hl'], [group2, 'hl2']], notes: [60, 72] },
+        { letters: [60, 62, 64, 65, 67, 69, 71, 72], dur: 4800 },
+        { hl: [[fKeys, 'hl'], [group3, 'hl2']], notes: [65, 77] },
+        { hl: [[octave, 'hl2'], [[60, 72], 'hl']], notes: [60, 72], dur: 3800 },
+        { hl: [[[64, 65, 71, 72, 76, 77], 'hl']], notes: [64, 65, 71, 72], dur: 4600 }
+      ];
+
+      var panel = h('div', { class: 'panel' });
+      stage.appendChild(panel);
+      var pn = W.piano({ from: KB_FROM, octaves: KB_OCT, onKey: onKey });
+      pn.el.classList.add('big-names');
+
+      /* ---- explore (guided tour) ---- */
+      var caption = h('div', { class: 'kb-caption', 'aria-live': 'polite' });
+      var pressed = h('div', { class: 'feedback-line' });
+      var tour = W.tour({
+        count: STEPS.length,
+        start: st.kbIdx !== undefined ? st.kbIdx : -1,
+        duration: function (i) { return STEPS[i].dur || 3200; },
+        show: function (i) { st.kbIdx = i; showStep(i, false); }
+      });
+      var tourBox = h('div', { class: 'kb-box' }, caption, tour.el);
+
+      /* ---- find-the-key game ---- */
+      var target = null;
+      var waiting = false;
+      var targetEl = h('div', { class: 'drill-num kb-target' });
+      var streakEl = h('span', { class: 'streak' });
+      var fb = h('div', { class: 'feedback-line', role: 'status' });
+      var findBox = h('div', { class: 'kb-box' },
+        h('div', { class: 'row center' },
+          h('span', { class: 'muted' }, tk('slides.keyboard.findPrompt')), targetEl),
+        h('div', { class: 'row center' }, streakEl),
+        fb);
+
+      var modeSeg = W.segmented([
+        { value: 'tour', label: '🎹 ' + tk('slides.keyboard.modeTour') },
+        { value: 'find', label: '🎯 ' + tk('slides.keyboard.modeFind') }
+      ], st.mode, setMode);
+
+      panel.appendChild(h('div', { class: 'row center', style: { marginBottom: '12px' } }, modeSeg.el));
+      panel.appendChild(tourBox);
+      panel.appendChild(findBox);
+      panel.appendChild(pn.el);
+      panel.appendChild(pressed);
+
+      function mark(list, cls) { list.forEach(function (m) { if (pn.keys[m]) pn.keys[m].classList.add(cls); }); }
+      function clearMarks() {
+        Object.keys(pn.keys).forEach(function (m) { pn.keys[m].classList.remove('hl', 'hl2', 'right', 'wrong'); });
+        pn.el.querySelectorAll('.lbl.name.show').forEach(function (e) { e.classList.remove('show'); });
+        pn.el.classList.remove('hide-names');
+      }
+      function playNotes(list, gap, onEach) {
+        return A.play(list.map(function (m, k) { return { t: k * gap, d: gap, midi: m }; }), {
+          bpm: 100, onEvent: function (ev) { pn.press(ev.midi, 320); if (onEach) onEach(ev.midi); }
+        });
+      }
+
+      function showStep(i, silent) {
+        A.stop();
+        clearMarks();
+        pressed.textContent = '';
+        caption.innerHTML = '<span class="kb-step">' + (i + 1) + '</span><span class="kb-text">' + util.richInline(captions[i]) + '</span>';
+        var s = STEPS[i];
+        (s.hl || []).forEach(function (pair) { mark(pair[0], pair[1]); });
+        if (s.letters) {
+          // Reveal the letter names one by one, with sound.
+          pn.el.classList.add('hide-names');
+          if (silent) {
+            s.letters.forEach(function (m) { pn.keys[m].classList.add('hl'); pn.keys[m].querySelector('.lbl.name').classList.add('show'); });
+          } else {
+            playNotes(s.letters, 0.6, function (m) {
+              pn.keys[m].classList.add('hl');
+              pn.keys[m].querySelector('.lbl.name').classList.add('show');
+            });
+          }
+        } else if (s.notes && !silent) {
+          playNotes(s.notes, 0.7);
+        }
+      }
+
+      function paintStreak() {
+        streakEl.textContent = tk('slides.names.streak', { n: st.kbStreak }) + '  ·  ' + tk('slides.names.best', { n: st.kbBest });
+      }
+      function newTarget() {
+        var n;
+        do { n = 'CDEFGAB'.charAt(Math.floor(Math.random() * 7)); } while (n === target);
+        target = n;
+        targetEl.textContent = n;
+        targetEl.setAttribute('data-target', n);
+        flash(targetEl, 'pop', 300);
+        waiting = false;
+      }
+      function flashKey(m, cls, showName) {
+        var k = pn.keys[m];
+        var lbl = showName ? k.querySelector('.lbl.name') : null;
+        k.classList.add(cls);
+        if (lbl) lbl.classList.add('show');
+        setTimeout(function () { k.classList.remove(cls); if (lbl) lbl.classList.remove('show'); }, 900);
+      }
+
+      function onKey(m) {
+        var pc = m % 12;
+        var letter = LETTER_OF[pc];
+        if (st.mode !== 'find') {
+          feedback(pressed, '', letter
+            ? tk('slides.keyboard.pressedWhite', { name: letter })
+            : tk('slides.keyboard.pressedBlack', { name: BLACK_NAME[pc] }));
+          return;
+        }
+        if (waiting || !target) return;
+        if (letter === target) {
+          waiting = true;
+          flashKey(m, 'right', true);
+          st.kbStreak++;
+          st.kbBest = Math.max(st.kbBest, st.kbStreak);
+          if (st.kbStreak === 7) {
+            feedback(fb, 'ok', tk('slides.keyboard.perfect'));
+            A.sfx('done');
+            util.confetti();
+          } else {
+            feedback(fb, 'ok', tk('slides.keyboard.right', { name: letter }));
+          }
+          L.dispose.timeout(newTarget, 750);
+        } else {
+          flashKey(m, 'wrong', !!letter);
+          st.kbStreak = 0;
+          A.sfx('wrong');
+          feedback(fb, 'bad', letter ? tk('slides.keyboard.wrong', { name: letter }) : tk('slides.keyboard.wrongBlack'));
+        }
+        paintStreak();
+      }
+
+      function setMode(m) {
+        st.mode = m;
+        tour.stop();
+        A.stop();
+        clearMarks();
+        pressed.textContent = '';
+        tourBox.classList.toggle('hidden', m !== 'tour');
+        findBox.classList.toggle('hidden', m !== 'find');
+        if (m === 'find') {
+          pn.el.classList.add('hide-names');
+          fb.textContent = '';
+          newTarget();
+        } else if (tour.index >= 0) {
+          showStep(tour.index, true);
+        } else {
+          caption.innerHTML = '<span class="kb-text">' + util.richInline(tk('slides.keyboard.intro')) + '</span>';
+        }
+      }
+
+      paintStreak();
+      setMode(st.mode);
+      L.dispose.add(tour.stop);
+      if (!st.toured && st.mode === 'tour') {
+        st.toured = true;
+        L.dispose.timeout(tour.start, 900);
+      }
+      return {};
+    }
+  });
+
+  /* 5 — Whole steps & half steps ------------------------------------------ */
   slides.push({
     id: 'steps', part: 'barline',
     mount: function (stage, L) {
@@ -323,8 +520,10 @@
         var a = SCALE[i], b = SCALE[i + 1];
         btns.forEach(function (x, k) { x.classList.toggle('pair', k === i || k === i + 1); });
         chips.forEach(function (x, k) { x.classList.toggle('is-on', k === i); });
-        feedback(fb, half ? 'ok' : '', tk(half ? 'slides.steps.halfFb' : 'slides.steps.wholeFb',
-          { a: nameText(a[0], a[1]), b: nameText(b[0], b[1]) }));
+        feedback(fb, half ? 'ok' : '', tk(half ? 'slides.steps.halfFb' : 'slides.steps.wholeFb', {
+          a: nameText(a[0], a[1]), b: nameText(b[0], b[1]),
+          la: 'CDEFGAB'.charAt(a[0] - 1), lb: 'CDEFGAB'.charAt(b[0] - 1)
+        }));
         if (handle) handle.stop();
         var list = [
           { t: 0, d: 0.9, midi: midiOf(a[0], a[1]), idx: i },
@@ -722,6 +921,8 @@
     { id: 'q1', type: 'choice', answer: 0 },
     { id: 'q2', type: 'choice', answer: 0 },
     { id: 'q3', type: 'match', left: [big('1'), big('4'), big('6'), big('7')] },
+    { id: 'kb1', type: 'piano', answer: 'C' },
+    { id: 'kb2', type: 'choice', answer: 0 },
     { id: 'q4', type: 'truefalse', answer: false },
     { id: 'q5', type: 'multi', answers: [0, 1] },
     {

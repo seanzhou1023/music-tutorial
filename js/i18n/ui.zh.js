@@ -100,12 +100,13 @@ MT.i18n.add('zh', {
     incorrect: '答错了',
     types: {
       choice: '单选题', multi: '多选题', truefalse: '判断题',
-      hotspot: '在乐谱上点选', listen: '听一听', match: '连一连'
+      hotspot: '在乐谱上点选', listen: '听一听', match: '连一连', piano: '在键盘上点选'
     },
     tf: ['对', '错'],
     listenPlay: '播放',
     listenHint: '可以反复听。',
     hotspotHint: '在乐谱上点选一个位置，然后点“提交”。',
+    pianoHint: '在键盘上点一个琴键，然后点“提交”。',
     matchHint: '先点左边的一项，再点右边和它对应的一项。',
     multiHint: '选出所有正确答案，然后点“提交”。',
     resultsTitle: '测验完成！',

@@ -122,7 +122,7 @@ A well-paced beginner lesson consists of **10–14 short slides** followed by an
 | Stage | Slide Type | Goal & Interactive Pattern |
 | --- | --- | --- |
 | **1. Hook** | Welcome / Big Example | Present a complete, recognizable artifact (a famous melody, a real map, a clean geometric figure) with a staggered **draw-in animation**, a `Replay` button, and a primary `Play` / `Animate` trigger. |
-| **2. Overview** | Interactive Map + Guided Tour | Show how the whole artifact splits into 2–3 high-level zones. Include: (a) **Guided Tour** (`▶ Auto / ■ Stop`), (b) **Step controls** (`‹ Prev step` / `Next step ›`, automatically **disabled while the auto-tour is running** and enabled when stopped), (c) Zone highlight buttons, (d) Clickable diagram parts & legend chips, and (e) an exploration counter (`Explored N / M`) with a completion toast. |
+| **2. Overview** | Interactive Map + Guided Tour | Show how the whole artifact splits into 2–3 high-level zones. Include: (a) **Guided Tour** (`▶ Auto / ■ Stop`), (b) **Step controls** (`‹ Prev step` / `Next step ›`, automatically **disabled while the auto-tour is running** and enabled when stopped — use the reusable `W.tour({ count, show(i), duration(i) })` helper in `widgets.js`), (c) Zone highlight buttons, (d) Clickable diagram parts & legend chips, and (e) an exploration counter (`Explored N / M`) with a completion toast. |
 | **3. Prep Bridge** *(as needed)* | Prerequisite Concept | Whenever the next concept needs background terminology (e.g., *Letter names & solfège* before *Key signature*; *X/Y coordinates* before *Slope*), teach it first with a clean side-by-side interactive comparator. |
 | **4. Core Concepts** *(1 per slide)* | Context + Interactive Sandbox | Top panel shows the main artifact **auto-zoomed** onto the target part (zoom in → hold ~2.4s → zoom out, with a manual `🔍 Zoom in / out` button). Bottom panel gives a **hands-on widget** tailored to that concept (see Section 3.1). |
 | **5. Synthesis** | Capstone Practice Game | "Label the Diagram" (or "Build It Yourself"): pick a concept chip from a bank, then tap the matching region on the diagram. Correct placements pin non-overlapping colored labels and colorize the part; wrong clicks shake the chip and name what the learner actually clicked. Confetti on completion. |
@@ -262,7 +262,7 @@ view.destroy()         // Cancels active animations and removes DOM
 
 ## 5. Quiz Engine Specification (`quiz.js`)
 
-The quiz engine is **100% subject-agnostic** and supports **6 interactive question types**:
+The quiz engine is **100% subject-agnostic** and supports **7 interactive question types**:
 
 | Type | Config in `lesson.js` | Copy in `i18n.<lang>.js` | Notes |
 | --- | --- | --- | --- |
@@ -272,6 +272,9 @@ The quiz engine is **100% subject-agnostic** and supports **6 interactive questi
 | `hotspot` | `{ id, type: 'hotspot', diagram(), render: {}, answer: 'part' }` | `prompt`, `explain` | Renders a fresh diagram; learner taps directly on the target region. |
 | `listen` *(or `media`)* | `{ id, type: 'listen', answer: 1, play(onEnd) }` | `prompt`, `options[]`, `explain` | Big play/stop trigger (audio clip, synthesized rhythm, or short animated simulation) + choice options. |
 | `match` | `{ id, type: 'match', left: [html…] }` | `prompt`, `right[]`, `explain` | Two-column color-coded pairing; left index `i` matches right index `i` (right column is shuffled). |
+| `piano` *(domain widget)* | `{ id, type: 'piano', answer: 'C' }` or `answerMidi: [60]` | `prompt`, `explain` | Learner taps a key on an on-screen keyboard (letter names hidden until graded). Shows the pattern for adding a subject-specific "tap the widget" type: render the domain widget, store the response by a stable id (MIDI number), reveal right/wrong on the widget itself. |
+
+`hotspot` also accepts `answerNotes: [i]` to target one specific element (e.g., "tap the note sung *la*") instead of a whole part type.
 
 **Key Quiz Rules:**
 1. **Language-Independent State:** Store user responses by **canonical option index** (or DOM element index for hotspots), never by translated text string. Switching language mid-quiz immediately re-renders the current question and feedback in the new language with all selections preserved.

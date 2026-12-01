@@ -55,20 +55,51 @@ MT.i18n.add('en', {
         perfect: '🔥 7 in a row! You know all the names.'
       },
 
+      keyboard: {
+        kicker: 'The keyboard',
+        title: 'Meet the piano keyboard',
+        body: [
+          'Letter names live on the piano keyboard. Once you can find them, the next pages will make much more sense.',
+          '- **White keys** are named with 7 letters, `C D E F G A B`, repeating over and over.\n- **Black keys** come in groups of **2** and **3**. That pattern is your map!\n- **C** is always just left of the **2** black keys; **F** is just left of the **3**.',
+          'Watch the guided tour (or step through it), then switch to **Find the key** and test yourself.'
+        ],
+        try: 'Find 7 keys in a row',
+        modeTour: 'Explore',
+        modeFind: 'Find the key',
+        intro: 'Press **Guided tour** or **Next step** to begin. You can tap any key to hear it.',
+        steps: [
+          'A piano has long **white keys** and shorter **black keys** that sit between some of them.',
+          'The black keys come in groups: there are groups of **2**…',
+          '…and groups of **3**. This **2-3 pattern** repeats along the whole keyboard.',
+          '**C** is always the white key just left of the **2 black keys**. Find the 2 black keys, and you’ve found C!',
+          'Starting from C, the white keys are named **C D E F G A B**, and then **C** comes again.',
+          '**F** is the white key just left of the **3 black keys**. That’s another handy landmark.',
+          'From one C up to the next C is an **octave**: 12 keys in all (7 white + 5 black). Then the same pattern repeats, higher.',
+          'Notice: between **E–F** and **B–C** there is **no black key**. Remember this, because it matters on the next page!'
+        ],
+        pressedWhite: 'You pressed **{{name}}**.',
+        pressedBlack: 'That’s a black key: **{{name}}**. Black keys are named after their white neighbours; you’ll learn how in Chapter 2.',
+        findPrompt: 'Find this key:',
+        right: '✓ Yes, that’s **{{name}}**!',
+        wrong: '✗ That’s **{{name}}**. Tip: C is left of the 2 black keys, F is left of the 3.',
+        wrongBlack: '✗ That’s a black key. Look for a white key.',
+        perfect: '🎉 7 in a row! You can find any white key.'
+      },
+
       steps: {
         kicker: 'Look closer',
         title: 'Not all steps are equal',
         body: [
           'Look at the staircase again. This time, the height of each step shows the **real distance** between the notes.',
-          'Most neighbours are a **whole step** apart: on a piano, a black key sits between them. But two pairs are only a **half step** apart, so their keys touch:',
-          '- `3 → 4` (mi → fa)\n- `7 → 1̇` (ti → high do)',
+          'Most neighbours are a **whole step** apart: on the piano, a black key sits between them. But two pairs are only a **half step** apart. They’re the **E–F** and **B–C** keys you just met, with no black key in between:',
+          '- `3 → 4` (mi → fa, E → F on the piano)\n- `7 → 1̇` (ti → high do, B → C)',
           'Tap each pair to hear and see the difference.'
         ],
         try: 'Find the two half steps',
         whole: 'whole',
         half: 'half',
-        wholeFb: '**{{a}} → {{b}}** is a **whole step**: there’s a black key in between.',
-        halfFb: '**{{a}} → {{b}}** is a **half step**: the keys sit right next to each other!',
+        wholeFb: '**{{a}} → {{b}}** ({{la}} → {{lb}} on the piano) is a **whole step**: there’s a black key in between.',
+        halfFb: '**{{a}} → {{b}}** ({{la}} → {{lb}} on the piano) is a **half step**: the keys sit right next to each other!',
         playScale: 'Play the scale'
       },
 
@@ -160,6 +191,7 @@ MT.i18n.add('en', {
           '`1 2 3 4 5 6 7` are sung **do re mi fa sol la ti**. These names are called solfège.',
           'Played in order, they form a **scale**: a staircase of sound.',
           'After `7` comes **high do**, written as `1` with a dot above.',
+          'On the piano, black keys come in groups of **2** and **3**; **C** is just left of the 2 black keys.',
           '`3 → 4` and `7 → 1̇` are **half steps**; the other neighbours are **whole steps**.',
           '**1 (do)** feels like home, so melodies often end there.',
           'Bigger numbers go **up**, smaller go **down**, repeated ones stay **the same**.'
@@ -183,6 +215,15 @@ MT.i18n.add('en', {
         prompt: 'Match each number with its singing name.',
         right: ['do', 'fa', 'la', 'ti'],
         explain: '`1` do · `4` fa · `6` la · `7` ti.'
+      },
+      kb1: {
+        prompt: 'Tap any **C** key on the keyboard.',
+        explain: 'C is the white key just left of each group of **2** black keys.'
+      },
+      kb2: {
+        prompt: 'How are the black keys arranged on a piano?',
+        options: ['In alternating groups of 2 and 3', 'Evenly spaced, one between every two white keys', 'In groups of 4', 'In one long row'],
+        explain: 'Black keys alternate in groups of **2** and **3**. There is no black key between **E–F** or **B–C**.'
       },
       q4: {
         prompt: 'The distance from `3` to `4` is the same as the distance from `1` to `2`.',

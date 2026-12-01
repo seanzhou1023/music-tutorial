@@ -22,7 +22,7 @@
 
   var sessions = {};
   var PAIR_COLORS = ['#2f80ed', '#e4572e', '#1e9e5a', '#8e5cd9', '#ef8a17', '#d6457a'];
-  var TYPE_ICON = { choice: '◉', multi: '☑', truefalse: '⚖️', hotspot: '👆', listen: '🎧', match: '🔗' };
+  var TYPE_ICON = { choice: '◉', multi: '☑', truefalse: '⚖️', hotspot: '👆', listen: '🎧', match: '🔗', piano: '🎹' };
 
   function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
 
@@ -196,6 +196,48 @@
           if (el) el.classList.add(ok ? 'is-right' : 'is-wrong');
           if (!ok) all.filter(isAnswer).forEach(function (e) { e.classList.add('is-right'); });
           sc.svg.classList.remove('jp-interactive');
+        }
+      };
+    },
+
+    piano: function (c) {
+      c.hint.textContent = t('quiz.pianoHint');
+      var LETTERS = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
+      var pn = MT.W.piano({
+        from: c.q.from || 60, octaves: c.q.octaves || 2,
+        onKey: function (m) {
+          if (c.locked()) return;
+          c.st.responses[c.q.id] = m;
+          paint();
+          c.changed();
+        }
+      });
+      if (c.q.hideNames !== false) pn.el.classList.add('hide-names');
+      c.body.appendChild(h('div', { class: 'q-piano' }, pn.el));
+      function isAnswer(m) {
+        if (m === undefined) return false;
+        if (c.q.answerMidi !== undefined) return [].concat(c.q.answerMidi).indexOf(m) >= 0;
+        return LETTERS[m % 12] === c.q.answer;
+      }
+      function paint() {
+        Object.keys(pn.keys).forEach(function (k) {
+          pn.keys[k].classList.toggle('picked', +k === c.st.responses[c.q.id]);
+        });
+      }
+      paint();
+      return {
+        complete: function () { return c.st.responses[c.q.id] !== undefined; },
+        check: function () { return isAnswer(c.st.responses[c.q.id]); },
+        reveal: function () {
+          var r = c.st.responses[c.q.id];
+          var ok = isAnswer(r);
+          pn.el.classList.remove('hide-names');
+          Object.keys(pn.keys).forEach(function (k) {
+            var m = +k;
+            pn.keys[k].classList.remove('picked');
+            if (m === r) pn.keys[k].classList.add(ok ? 'right' : 'wrong');
+            else if (!ok && isAnswer(m)) pn.keys[k].classList.add('right');
+          });
         }
       };
     },

@@ -270,6 +270,64 @@
     return b;
   }
 
+  /**
+   * Guided-tour controls: [▶ Guided tour / ■ Stop] [‹ Prev step] [Next step ›] [n / N].
+   * The step buttons are disabled while the automatic tour is running.
+   * o: { count, show(i, fromTour), duration(i) -> ms (default 2800), start: initial index (-1 = not started) }
+   * Returns { el, start(), stop(), go(i), index, running }.
+   */
+  function tour(o) {
+    var idx = o.start !== undefined ? o.start : -1;
+    var timer = null;
+    var running = false;
+    var tourBtn = button(t('ui.tour'), function () { if (running) stop(); else start(); }, 'btn-primary btn-sm', '▶');
+    var prevBtn = button(t('ui.prevStep'), function () { go(idx - 1); }, 'btn-sm', '‹');
+    var nextBtn = button(t('ui.nextStep'), function () { go(idx < 0 ? 0 : idx + 1); }, 'btn-sm', '›');
+    nextBtn.appendChild(nextBtn.querySelector('.ico')); // icon on the right
+    var counter = h('span', { class: 'muted small tour-count' });
+
+    function sync() {
+      prevBtn.disabled = running || idx <= 0;
+      nextBtn.disabled = running || idx >= o.count - 1;
+      tourBtn.querySelector('.ico').textContent = running ? '■' : '▶';
+      tourBtn.querySelector('.lbl').textContent = running ? t('ui.stop') : t('ui.tour');
+      counter.textContent = idx >= 0 ? (idx + 1) + ' / ' + o.count : '';
+    }
+    function show(i, fromTour) {
+      idx = i;
+      o.show(i, !!fromTour);
+      sync();
+    }
+    function go(i) {
+      if (running || i < 0 || i >= o.count) return;
+      show(i, false);
+    }
+    function start() {
+      if (running) return;
+      running = true;
+      var i = (idx >= 0 && idx < o.count - 1) ? idx + 1 : 0;
+      (function tick() {
+        show(i, true);
+        var ms = o.duration ? o.duration(i) : 2800;
+        i++;
+        timer = setTimeout(i < o.count ? tick : stop, ms);
+      })();
+    }
+    function stop() {
+      clearTimeout(timer);
+      timer = null;
+      running = false;
+      sync();
+    }
+    sync();
+    return {
+      el: h('div', { class: 'row tour-row' }, tourBtn, prevBtn, nextBtn, counter),
+      start: start, stop: stop, go: go,
+      get index() { return idx; },
+      get running() { return running; }
+    };
+  }
+
   MT.W = {
     playToggle: playToggle,
     playScore: playScore,
@@ -280,6 +338,7 @@
     tip: tip,
     clearTips: clearTips,
     pin: pin,
-    button: button
+    button: button,
+    tour: tour
   };
 })();

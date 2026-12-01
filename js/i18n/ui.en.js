@@ -100,12 +100,13 @@ MT.i18n.add('en', {
     incorrect: 'Not quite',
     types: {
       choice: 'Choose one', multi: 'Choose all that apply', truefalse: 'True or false',
-      hotspot: 'Tap the score', listen: 'Listen', match: 'Match'
+      hotspot: 'Tap the score', listen: 'Listen', match: 'Match', piano: 'Tap the keyboard'
     },
     tf: ['True', 'False'],
     listenPlay: 'Play',
     listenHint: 'Listen as many times as you like.',
     hotspotHint: 'Tap something on the score, then press Check.',
+    pianoHint: 'Tap a key on the keyboard, then press Check.',
     matchHint: 'Tap an item on the left, then its partner on the right.',
     multiHint: 'Select every correct answer, then press Check.',
     resultsTitle: 'Quiz complete!',
