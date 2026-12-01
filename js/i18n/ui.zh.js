@@ -119,6 +119,7 @@ MT.i18n.add('zh', {
     best: '最高分：{{n}}%',
     newBest: '刷新最高分！',
     retry: '再测一次',
+    nextLesson: '下一课：第 {{code}} 课',
     review: '复习本课',
     home: '返回课程目录',
     yourAnswers: '答题回顾'

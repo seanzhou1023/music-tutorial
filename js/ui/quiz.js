@@ -163,7 +163,9 @@
       c.body.appendChild(wrapEl);
       var sc = MT.Jianpu.render(wrapEl, c.q.score(), Object.assign({}, c.q.render || {}));
       var all = Array.prototype.slice.call(sc.svg.querySelectorAll('.jp-part'));
-      var answers = [].concat(c.q.answer);
+      var answers = [].concat(c.q.answer || []);
+      // Optional: target specific notes by index instead of a part type.
+      var noteAnswers = c.q.answerNotes || null;
       sc.onPartClick(function (part, el) {
         if (c.locked() || !el) return;
         c.st.responses[c.q.id] = all.indexOf(el);
@@ -176,10 +178,14 @@
         if (r !== undefined && all[r]) all[r].classList.add('is-picked');
       }
       paint();
-      function pickedOk() {
-        var el = all[c.st.responses[c.q.id]];
-        return !!el && answers.indexOf(el.getAttribute('data-part')) >= 0;
+      function isAnswer(el) {
+        if (!el) return false;
+        if (noteAnswers) {
+          return el.getAttribute('data-part') === 'note' && noteAnswers.indexOf(+el.getAttribute('data-i')) >= 0;
+        }
+        return answers.indexOf(el.getAttribute('data-part')) >= 0;
       }
+      function pickedOk() { return isAnswer(all[c.st.responses[c.q.id]]); }
       return {
         complete: function () { return c.st.responses[c.q.id] !== undefined; },
         check: pickedOk,
@@ -188,7 +194,7 @@
           all.forEach(function (e) { e.classList.remove('is-picked'); });
           var ok = pickedOk();
           if (el) el.classList.add(ok ? 'is-right' : 'is-wrong');
-          if (!ok) sc.parts(answers).forEach(function (e) { e.classList.add('is-right'); });
+          if (!ok) all.filter(isAnswer).forEach(function (e) { e.classList.add('is-right'); });
           sc.svg.classList.remove('jp-interactive');
         }
       };
@@ -430,7 +436,21 @@
         render(true);
         window.scrollTo({ top: 0 });
       });
+      // Next available lesson in the curriculum (if any).
+      var next = null;
+      if (MT.catalog) {
+        var at = -1;
+        MT.catalog.forEach(function (l, i) { if (l.id === String(lesson.id)) at = i; });
+        for (var ni = at + 1; at >= 0 && ni < MT.catalog.length; ni++) {
+          if (!MT.catalog[ni].soon) { next = MT.catalog[ni]; break; }
+        }
+      }
+      if (next) {
+        retry.className = 'btn';
+      }
       card.appendChild(h('div', { class: 'row center' },
+        next ? h('a', { class: 'btn btn-primary', href: '#/lesson/' + next.id + '/1' },
+          t('quiz.nextLesson', { code: next.code }) + ' →') : null,
         retry,
         h('a', { class: 'btn', href: '#/lesson/' + lesson.id + '/1' }, '📖 ' + t('quiz.review')),
         h('a', { class: 'btn btn-ghost', href: '#/' }, t('quiz.home'))));

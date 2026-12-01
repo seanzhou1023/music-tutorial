@@ -14,7 +14,7 @@ See [DESIGN.md](DESIGN.md) for the reusable architecture and style guide.
 
 | Chapter | Topic | Lessons | Status |
 | --- | --- | --- | --- |
-| **Chapter 1** | **Numbered Notation (简谱入门)** | 1.1 Anatomy of a Numbered Score ✅ · 1.2–1.6 planned | In progress |
+| **Chapter 1** | **Numbered Notation (简谱入门)** | 1.1 Anatomy of a Numbered Score ✅ · 1.2 Notes & Solfège ✅ · 1.3–1.6 planned | In progress |
 | **Chapter 2** | **Staff Notation (五线谱入门)** | 2.1 Staff & Clefs · 2.2 Pitches · 2.3 Note Values · 2.4 Accidentals | Planned |
 | **Chapter 3** | **Intervals & Scales (音程与音阶)** | 3.1 Half/Whole Steps · 3.2 Intervals · 3.3 Major & Minor · 3.4 Circle of Fifths | Planned |
 | **Chapter 4** | **Chords & Harmony (和弦与和声)** | 4.1 Triads · 4.2 Chord Progressions · 4.3 Harmonizing a Melody | Planned |
@@ -46,6 +46,7 @@ js/app.js                                          hash router (#/lesson/1-1/3, 
 lessons/catalog.js                                 chapters -> lessons curriculum registry
 lessons/songs*.js                                  shared public-domain melodies + translated metadata
 lessons/ch01-numbered-notation/01-score-anatomy/   Lesson 1.1 (lesson.js + i18n.{en,zh}.js)
+lessons/ch01-numbered-notation/02-notes-solfege/   Lesson 1.2 (lesson.js + i18n.{en,zh}.js)
 ```
 
 ### Adding a lesson or chapter

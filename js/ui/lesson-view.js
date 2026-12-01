@@ -44,6 +44,7 @@
       .replace(/\[\[[a-z0-9_-]+\|([^\]]+)\]\]/g, '$1')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/`([^`]+)`/g, '$1')
+      .replace(/\u0307/g, '')
       .replace(/\s+/g, ' ').trim();
   }
   MT.plain = plain;

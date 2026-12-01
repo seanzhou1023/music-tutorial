@@ -119,6 +119,7 @@ MT.i18n.add('en', {
     best: 'Best score: {{n}}%',
     newBest: 'New best score!',
     retry: 'Try again',
+    nextLesson: 'Next: Lesson {{code}}',
     review: 'Review the lesson',
     home: 'Back to curriculum',
     yourAnswers: 'Your answers'

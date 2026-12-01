@@ -100,6 +100,8 @@
     out = out.replace(/`([^`]+)`/g, '<code class="sym">$1</code>');
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
+    // "1̇" (digit + combining dot above) -> digit with a CSS-drawn high-octave dot.
+    out = out.replace(/([0-7])\u0307/g, '<span class="hd">$1</span>');
     out = out.replace(/\[\[([a-z0-9_-]+)\|([^\]]+)\]\]/g, function (_, part, label) {
       return '<span class="term" tabindex="0" data-part="' + part + '">' + label + '</span>';
     });

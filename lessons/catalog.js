@@ -27,7 +27,7 @@
       accent: '#e4572e',
       lessons: [
         { id: '1-1', code: '1.1', key: 'l1_1', dir: 'lessons/ch01-numbered-notation/01-score-anatomy/', pages: 13 },
-        { id: '1-2', code: '1.2', key: 'l1_2', soon: true },
+        { id: '1-2', code: '1.2', key: 'l1_2', dir: 'lessons/ch01-numbered-notation/02-notes-solfege/', pages: 9 },
         { id: '1-3', code: '1.3', key: 'l1_3', soon: true },
         { id: '1-4', code: '1.4', key: 'l1_4', soon: true },
         { id: '1-5', code: '1.5', key: 'l1_5', soon: true },
