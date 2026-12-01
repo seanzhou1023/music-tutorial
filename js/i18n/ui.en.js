@@ -1,0 +1,95 @@
+/* UI strings — English. Keys must mirror ui.zh.js. */
+MT.i18n.add('en', {
+  ui: {
+    appName: 'Numbered Notation',
+    skip: 'Skip to content',
+    sound: 'Sound on / off',
+    language: 'Language',
+    home: 'Home',
+    lesson: 'Lesson {{n}}',
+    prev: 'Back',
+    next: 'Next',
+    startQuiz: 'Take the quiz',
+    quiz: 'Quiz',
+    play: 'Play',
+    stop: 'Stop',
+    replay: 'Replay',
+    listen: 'Listen',
+    reset: 'Reset',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    tour: 'Guided tour',
+    scoreElement: 'Score element',
+    loading: 'Loading…',
+    loadError: 'Sorry — this lesson could not be loaded.',
+    notFound: 'Page not found.',
+    comingSoon: 'Coming soon',
+    correct: 'Correct!',
+    tryAgain: 'Not quite — try again.',
+    slow: 'Slow',
+    normal: 'Normal'
+  },
+  home: {
+    title: 'Learn to read **numbered notation** from zero',
+    lead: 'Short, animated lessons with sound and hands-on practice — no music background needed. Every lesson ends with a quiz so you know you’ve got it.',
+    start: 'Start Lesson 1',
+    resume: 'Continue Lesson 1 (page {{n}})',
+    badges: ['🎬 Animated lessons', '🔊 Hear every example', '👆 Hands-on practice', '✅ A quiz after each lesson', '🌐 Multiple languages'],
+    lessonsTitle: 'Lessons',
+    best: 'Best quiz score {{n}}%',
+    notStarted: 'Not started',
+    inProgress: 'In progress',
+    completed: 'Completed',
+    pages: '{{n}} pages + quiz',
+    howTitle: 'How each lesson works',
+    how: [
+      ['1 · Watch & listen', 'Animated slides walk you through one idea at a time — with sound.'],
+      ['2 · Try it yourself', 'Tap, choose and play: every page has something to interact with.'],
+      ['3 · Check with a quiz', 'A short quiz at the end shows what you’ve mastered.']
+    ],
+    whatIs: 'What is numbered musical notation?',
+    whatIsBody: 'Numbered musical notation writes melodies using the numbers **1–7** instead of dots on a five-line staff. It is quick to pick up for complete beginners and is widely used in songbooks, classrooms, and instrument method books around the world.'
+  },
+  catalog: {
+    l1: { title: 'Anatomy of a Numbered Score', desc: 'Title, credits, key signature, time signature, tempo, notes, bar lines and lyrics — what every part of the page tells you.' },
+    l2: { title: 'Notes & Solfège', desc: 'Sing 1–7 as do re mi fa sol la ti and hear how the notes relate.' },
+    l3: { title: 'High & Low: Octave Dots', desc: 'Dots above or below a number move it up or down an octave.' },
+    l4: { title: 'How Long? Note Lengths', desc: 'Dashes, underlines and dots — holding, halving and stretching notes.' },
+    l5: { title: 'Beat & Rhythm', desc: 'Feel strong and weak beats and clap your first rhythms.' },
+    l6: { title: 'Your First Song', desc: 'Put it all together and sing a complete song from numbered notation.' }
+  },
+  quiz: {
+    title: 'Lesson {{n}} quiz',
+    intro: 'Let’s see what you remember! {{total}} quick questions.',
+    progress: 'Question {{n}} of {{total}}',
+    check: 'Check',
+    next: 'Next question',
+    finish: 'See my results',
+    correct: 'Correct!',
+    incorrect: 'Not quite',
+    types: {
+      choice: 'Choose one', multi: 'Choose all that apply', truefalse: 'True or false',
+      hotspot: 'Tap the score', listen: 'Listen', match: 'Match'
+    },
+    tf: ['True', 'False'],
+    listenPlay: 'Play',
+    listenHint: 'Listen as many times as you like.',
+    hotspotHint: 'Tap something on the score, then press Check.',
+    matchHint: 'Tap an item on the left, then its partner on the right.',
+    multiHint: 'Select every correct answer, then press Check.',
+    resultsTitle: 'Quiz complete!',
+    score: '{{n}} of {{total}} correct',
+    msg: {
+      perfect: 'Perfect score! You can read every part of a numbered score.',
+      great: 'Great job! Just a thing or two to review.',
+      ok: 'Good start! Review the lesson, then try again to lock it in.',
+      low: 'Keep going! Walk through the lesson once more — you’ll get it.'
+    },
+    best: 'Best score: {{n}}%',
+    newBest: 'New best score!',
+    retry: 'Try again',
+    review: 'Review the lesson',
+    home: 'Back to lessons',
+    yourAnswers: 'Your answers'
+  }
+});

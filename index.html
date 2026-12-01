@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Numbered Notation — Music Theory Basics</title>
+  <meta name="description" content="An interactive, multilingual music theory tutorial for absolute beginners. Learn to read numbered musical notation with animations, sound and quizzes.">
+  <meta name="theme-color" content="#e4572e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e4572e'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3E5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="ui.skip">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="brand-logo" aria-hidden="true">5</span>
+      <span class="brand-name" data-i18n="ui.appName">Numbered Notation</span>
+    </a>
+    <nav class="crumbs" id="crumbs" aria-label="breadcrumb"></nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="muteBtn" type="button" aria-pressed="false" data-i18n-attr="title:ui.sound,aria-label:ui.sound">
+        <span class="when-on" aria-hidden="true">🔊</span><span class="when-off" aria-hidden="true">🔇</span>
+      </button>
+      <div class="lang-switch" id="langSwitch" role="group" data-i18n-attr="aria-label:ui.language"></div>
+    </div>
+  </header>
+
+  <main id="main" class="app" tabindex="-1">
+    <div class="boot-msg">Loading…</div>
+  </main>
+
+  <noscript>
+    <p style="padding:2rem;text-align:center">This tutorial needs JavaScript. 本教程需要启用 JavaScript。</p>
+  </noscript>
+
+  <!--
+    Plain <script> tags (no ES modules, no build step) so the site works both on
+    GitHub Pages and when index.html is opened straight from disk (file://).
+    Lessons are lazy-loaded by js/app.js using the paths in lessons/catalog.js.
+  -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/i18n.js"></script>
+  <script src="js/i18n/ui.en.js"></script>
+  <script src="js/i18n/ui.zh.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/jianpu.js"></script>
+  <script src="js/ui/widgets.js"></script>
+  <script src="js/ui/lesson-view.js"></script>
+  <script src="js/ui/quiz.js"></script>
+  <script src="js/ui/home.js"></script>
+  <script src="lessons/catalog.js"></script>
+  <script src="lessons/songs.js"></script>
+  <script src="lessons/songs.en.js"></script>
+  <script src="lessons/songs.zh.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

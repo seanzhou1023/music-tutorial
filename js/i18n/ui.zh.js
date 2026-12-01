@@ -1,0 +1,95 @@
+/* 界面文字 —— 简体中文。键名需与 ui.en.js 保持一致。 */
+MT.i18n.add('zh', {
+  ui: {
+    appName: '简谱入门',
+    skip: '跳到正文',
+    sound: '声音开 / 关',
+    language: '语言',
+    home: '首页',
+    lesson: '第 {{n}} 课',
+    prev: '上一页',
+    next: '下一页',
+    startQuiz: '开始测验',
+    quiz: '测验',
+    play: '播放',
+    stop: '停止',
+    replay: '重播',
+    listen: '试听',
+    reset: '重来',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    tour: '自动讲解',
+    scoreElement: '乐谱元素',
+    loading: '加载中…',
+    loadError: '抱歉，课程加载失败。',
+    notFound: '页面不存在。',
+    comingSoon: '即将推出',
+    correct: '答对了！',
+    tryAgain: '不太对，再试一次。',
+    slow: '慢速',
+    normal: '正常'
+  },
+  home: {
+    title: '零基础，学会看**简谱**',
+    lead: '动画讲解 + 声音示范 + 动手练习，一步一步学会看懂简谱，不需要任何音乐基础。每课结束都有小测验，帮你检验学习成果。',
+    start: '开始第一课',
+    resume: '继续第一课（第 {{n}} 页）',
+    badges: ['🎬 动画讲解', '🔊 每个例子都能听', '👆 边学边练', '✅ 每课都有测验', '🌐 中文 / English'],
+    lessonsTitle: '课程目录',
+    best: '测验最高分 {{n}}%',
+    notStarted: '未开始',
+    inProgress: '学习中',
+    completed: '已完成',
+    pages: '{{n}} 页 + 测验',
+    howTitle: '每一课怎么学',
+    how: [
+      ['1 · 看动画、听声音', '动画幻灯片一次只讲一个知识点，还配有声音示范。'],
+      ['2 · 动手试一试', '点一点、选一选、听一听——每一页都有互动练习。'],
+      ['3 · 做测验检验', '课程最后的小测验，帮你确认真正学会了。']
+    ],
+    whatIs: '什么是简谱？',
+    whatIsBody: '简谱用数字 **1–7** 来记录音乐，而不是五线谱上的“小蝌蚪”。它是中国最流行的记谱方式——歌本、音乐课本，以及二胡、古筝、笛子、尤克里里等乐器的教材里都在用。'
+  },
+  catalog: {
+    l1: { title: '认识简谱：一份简谱的构成', desc: '标题、出处、调号、拍号、速度、音符、小节线、歌词——简谱上每个部分都在告诉你什么。' },
+    l2: { title: '音符与唱名', desc: '把 1–7 唱成 do re mi fa sol la si，听听它们之间的关系。' },
+    l3: { title: '高音与低音：八度点', desc: '数字上方、下方的小圆点，让音升高或降低一个八度。' },
+    l4: { title: '音有多长：时值', desc: '增时线、减时线和附点——让音变长、变短。' },
+    l5: { title: '节拍与节奏', desc: '感受强拍和弱拍，拍出你的第一条节奏。' },
+    l6: { title: '唱会第一首歌', desc: '综合运用所学，看着简谱完整唱出一首歌。' }
+  },
+  quiz: {
+    title: '第 {{n}} 课 测验',
+    intro: '来看看你记住了多少！一共 {{total}} 道小题。',
+    progress: '第 {{n}} 题 / 共 {{total}} 题',
+    check: '提交',
+    next: '下一题',
+    finish: '查看成绩',
+    correct: '回答正确！',
+    incorrect: '答错了',
+    types: {
+      choice: '单选题', multi: '多选题', truefalse: '判断题',
+      hotspot: '在乐谱上点选', listen: '听一听', match: '连一连'
+    },
+    tf: ['对', '错'],
+    listenPlay: '播放',
+    listenHint: '可以反复听。',
+    hotspotHint: '在乐谱上点选一个位置，然后点“提交”。',
+    matchHint: '先点左边的一项，再点右边和它对应的一项。',
+    multiHint: '选出所有正确答案，然后点“提交”。',
+    resultsTitle: '测验完成！',
+    score: '答对 {{n}} / {{total}} 题',
+    msg: {
+      perfect: '满分！简谱上的每个部分你都认识了。',
+      great: '很棒！只有一两个地方需要再看看。',
+      ok: '不错的开始！复习一下本课，再测一次就更牢固了。',
+      low: '继续加油！把本课再过一遍，你一定能掌握。'
+    },
+    best: '最高分：{{n}}%',
+    newBest: '刷新最高分！',
+    retry: '再测一次',
+    review: '复习本课',
+    home: '返回课程目录',
+    yourAnswers: '答题回顾'
+  }
+});
