@@ -19,6 +19,8 @@ MT.i18n.add('zh', {
     zoomIn: '放大',
     zoomOut: '缩小',
     tour: '自动讲解',
+    prevStep: '上一步',
+    nextStep: '下一步',
     scoreElement: '乐谱元素',
     loading: '加载中…',
     loadError: '抱歉，课程加载失败。',

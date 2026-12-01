@@ -19,6 +19,8 @@ MT.i18n.add('en', {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     tour: 'Guided tour',
+    prevStep: 'Prev step',
+    nextStep: 'Next step',
     scoreElement: 'Score element',
     loading: 'Loading…',
     loadError: 'Sorry — this lesson could not be loaded.',

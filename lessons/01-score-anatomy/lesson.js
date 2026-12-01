@@ -149,10 +149,26 @@
       sc.svg.classList.add('jp-glow');
       var chips = {};
       var tourTimer = null;
+      var touring = false;
+      var currentIdx = st.currentIdx !== undefined ? st.currentIdx : -1;
       var counter = h('span', { class: 'muted small' });
-      var tourBtn = W.button(t('ui.tour'), function () { if (tourTimer) stopTour(); else startTour(); }, 'btn-primary btn-sm', '▶');
+      var tourBtn = W.button(t('ui.tour'), function () { if (touring) stopTour(); else startTour(); }, 'btn-primary btn-sm', '▶');
+      var prevStepBtn = W.button(t('ui.prevStep'), function () { stepBy(-1); }, 'btn-sm', '‹');
+      var nextStepBtn = W.button(t('ui.nextStep'), function () { stepBy(1); }, 'btn-sm', '›');
+      // Put the › icon on the right side of Next step for visual symmetry.
+      nextStepBtn.appendChild(nextStepBtn.querySelector('.ico'));
 
       var tipPart = null;
+      function syncStepBtns() {
+        prevStepBtn.disabled = touring || currentIdx <= 0;
+        nextStepBtn.disabled = touring || currentIdx >= MAP_PARTS.length - 1;
+      }
+      function stepBy(delta) {
+        if (touring) return;
+        var next = currentIdx < 0 ? (delta > 0 ? 0 : -1) : currentIdx + delta;
+        if (next < 0 || next >= MAP_PARTS.length) return;
+        show(MAP_PARTS[next]);
+      }
       function placeTip() {
         if (!tipPart || !sp.host.isConnected) return;
         var els = sc.parts(tipPart);
@@ -163,9 +179,12 @@
         if (!fromTour) stopTour();
         sc.focus(part === 'note' ? ['note', 'dash'] : [part], { pad: 5 });
         tipPart = part;
+        currentIdx = MAP_PARTS.indexOf(part);
+        st.currentIdx = currentIdx;
         placeTip();
         st.explored[part] = true;
         paint();
+        syncStepBtns();
         var n = Object.keys(st.explored).length;
         if (n === MAP_PARTS.length && !st.celebrated) {
           st.celebrated = true;
@@ -173,11 +192,15 @@
         }
       }
       function paint() {
-        MAP_PARTS.forEach(function (p) { chips[p].classList.toggle('is-done', !!st.explored[p]); });
+        MAP_PARTS.forEach(function (p) {
+          chips[p].classList.toggle('is-done', !!st.explored[p]);
+          chips[p].classList.toggle('is-on', p === tipPart);
+        });
         counter.textContent = tk('slides.map.explored', { n: Object.keys(st.explored).length, total: MAP_PARTS.length });
       }
       function startTour() {
-        var i = 0;
+        var i = (currentIdx >= 0 && currentIdx < MAP_PARTS.length - 1) ? currentIdx + 1 : 0;
+        touring = true;
         tourBtn.querySelector('.ico').textContent = '■';
         tourBtn.querySelector('.lbl').textContent = t('ui.stop');
         (function step() {
@@ -187,17 +210,20 @@
         })();
       }
       function stopTour() {
-        if (!tourTimer) return;
+        if (!touring) { syncStepBtns(); return; }
+        touring = false;
         clearTimeout(tourTimer);
         tourTimer = null;
         tourBtn.querySelector('.ico').textContent = '▶';
         tourBtn.querySelector('.lbl').textContent = t('ui.tour');
+        syncStepBtns();
       }
       function group(parts) {
         stopTour();
         tipPart = null;
         W.clearTips(sp.host);
         sc.focus(parts, { pad: 4 });
+        paint();
       }
 
       sc.onPartClick(function (part) {
@@ -205,6 +231,8 @@
         if (MAP_PARTS.indexOf(p) >= 0) show(p);
       });
       sp.tools.appendChild(tourBtn);
+      sp.tools.appendChild(prevStepBtn);
+      sp.tools.appendChild(nextStepBtn);
       sp.tools.appendChild(W.button(tk('slides.map.headerBtn'), function () { group(HEADER); }, 'btn-sm'));
       sp.tools.appendChild(W.button(tk('slides.map.bodyBtn'), function () { group(TERM_MAP.body); }, 'btn-sm'));
       sp.tools.appendChild(h('span', { class: 'spacer' }));
@@ -219,12 +247,14 @@
       });
       sp.panel.appendChild(legend);
       paint();
+      syncStepBtns();
 
       L.dispose.add(stopTour);
       var reTip = debounce(placeTip, 120);
       L.dispose.listen(window, 'resize', reTip);
       L.dispose.add(reTip.cancel);
       if (!st.toured) { st.toured = true; L.dispose.timeout(startTour, 900); }
+      else if (currentIdx >= 0) { requestAnimationFrame(function () { if (sp.host.isConnected) show(MAP_PARTS[currentIdx]); }); }
 
       return {
         onTerm: function (part, on) {
