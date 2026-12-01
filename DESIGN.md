@@ -176,12 +176,13 @@ Keep the structure flat, predictable, and modular so adding lessons or languages
 │       ├── lesson-view.js         # Slide player, keyboard nav, progress saving, term ↔ diagram binding
 │       └── quiz.js                # Multi-format quiz engine & results screen
 └── lessons/
-    ├── catalog.js                 # Lesson registry (id, key, dir, pages, soon flag)
+    ├── catalog.js                 # Chapters -> Lessons curriculum registry + lookup helpers
     ├── <shared-data>.js           # Shared subject datasets (e.g., songs.js, shapes.js, maps.js) + .en/.zh
-    └── 01-<lesson-slug>/
-        ├── lesson.js              # Slide mount functions + quiz definitions (no hardcoded text!)
-        ├── i18n.en.js             # All Lesson 1 copy (English)
-        └── i18n.zh.js             # All Lesson 1 copy (Chinese)
+    └── ch01-<chapter-slug>/
+        └── 01-<lesson-slug>/
+            ├── lesson.js          # Slide mount functions + quiz definitions (no hardcoded text!)
+            ├── i18n.en.js         # All Lesson 1.1 copy (English)
+            └── i18n.zh.js         # All Lesson 1.1 copy (Chinese)
 ```
 
 ### 4.2 Script Loading & Global Namespace
@@ -283,8 +284,8 @@ The quiz engine is **100% subject-agnostic** and supports **6 interactive questi
 
 ### 6.1 Hash Routing (`app.js`)
 Use hash URLs so deep links and browser Back/Forward work on GitHub Pages without server-side URL rewriting:
-- `#/` — Home page (hero, topic intro, lesson catalog, progress overview)
-- `#/lesson/:id` — Resumes Lesson `:id` at the last visited slide
+- `#/` — Home page (hero, active chapter grids, upcoming chapters roadmap, progress overview)
+- `#/lesson/:id` — Resumes Lesson `:id` (e.g., `1-1`) at the last visited slide
 - `#/lesson/:id/:slide` — Opens Lesson `:id` at 1-based slide `:slide`
 - `#/lesson/:id/quiz` — Opens Lesson `:id` quiz
 

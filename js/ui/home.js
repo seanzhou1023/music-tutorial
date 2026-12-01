@@ -1,5 +1,5 @@
 /*
- * home.js — landing page: hero, "what is jianpu", lesson cards, how it works.
+ * home.js — landing page: hero, chapter-grouped curriculum, upcoming chapters, how it works.
  */
 (function () {
   'use strict';
@@ -14,7 +14,7 @@
 
     function render() {
       util.clear(root);
-      var first = MT.catalog[0];
+      var first = MT.firstActiveLesson();
       var prog = MT.progress.get(first.id);
       var resume = prog.slide > 0 && !prog.completed;
       var href = '#/lesson/' + first.id + '/' + (resume ? prog.slide + 1 : 1);
@@ -25,20 +25,27 @@
           h('h1', { html: util.richInline(t('home.title')) }),
           h('p', { class: 'lead' }, t('home.lead')),
           h('a', { class: 'btn btn-primary btn-lg', href: href },
-            resume ? t('home.resume', { n: prog.slide + 1 }) : t('home.start'),
+            resume ? t('home.resume', { code: first.code, n: prog.slide + 1 }) : t('home.start'),
             h('span', { class: 'ico', 'aria-hidden': 'true' }, '→')),
           h('ul', { class: 'hero-badges' }, t('home.badges').map(function (b) { return h('li', null, b); }))),
         art));
       MT.Jianpu.render(art, MT.song('twinkle'), { lines: 1, animate: true });
 
-      root.appendChild(h('section', { class: 'panel', style: { marginBottom: '8px' } },
-        h('h2', { class: 'section-title', style: { marginTop: '0' } }, t('home.whatIs')),
-        h('div', { class: 'rich', html: util.rich(t('home.whatIsBody')) })));
+      // Active chapters (expanded with full lesson cards)
+      var activeChapters = MT.chapters.filter(function (ch) { return !ch.soon; });
+      var upcomingChapters = MT.chapters.filter(function (ch) { return !!ch.soon; });
 
-      root.appendChild(h('h2', { class: 'section-title' }, t('home.lessonsTitle')));
-      var grid = h('div', { class: 'lesson-grid' });
-      MT.catalog.forEach(function (c) { grid.appendChild(card(c)); });
-      root.appendChild(grid);
+      activeChapters.forEach(function (ch) {
+        root.appendChild(chapterSection(ch));
+      });
+
+      // Upcoming chapters (compact roadmap grid)
+      if (upcomingChapters.length) {
+        root.appendChild(h('h2', { class: 'section-title' }, t('home.upcomingChapters')));
+        var road = h('div', { class: 'chapter-roadmap' });
+        upcomingChapters.forEach(function (ch) { road.appendChild(upcomingCard(ch)); });
+        root.appendChild(road);
+      }
 
       root.appendChild(h('h2', { class: 'section-title' }, t('home.howTitle')));
       root.appendChild(h('div', { class: 'how', style: { marginTop: '0' } }, t('home.how').map(function (x) {
@@ -46,12 +53,41 @@
       })));
     }
 
-    function card(c) {
+    function chapterSection(ch) {
+      var section = h('section', { class: 'chapter-block', style: { '--ch-color': ch.accent || 'var(--primary)' } });
+      var head = h('div', { class: 'chapter-head' },
+        h('span', { class: 'chapter-pill' }, t('ui.chapter', { n: ch.id })),
+        h('h2', null, t('chapters.' + ch.key + '.title')),
+        h('p', { class: 'chapter-desc' }, t('chapters.' + ch.key + '.desc')));
+      var grid = h('div', { class: 'lesson-grid' });
+      ch.lessons.forEach(function (l) { grid.appendChild(lessonCard(l, ch)); });
+      section.appendChild(head);
+      section.appendChild(grid);
+      return section;
+    }
+
+    function upcomingCard(ch) {
+      var list = h('ul', { class: 'roadmap-list' }, ch.lessons.map(function (l) {
+        return h('li', null,
+          h('span', { class: 'code' }, l.code),
+          h('span', null, t('catalog.' + l.key + '.title')));
+      }));
+      return h('div', { class: 'chapter-soon', style: { '--ch-color': ch.accent || 'var(--muted)' } },
+        h('div', { class: 'row' },
+          h('span', { class: 'chapter-pill' }, t('ui.chapter', { n: ch.id })),
+          h('span', { class: 'spacer' }),
+          h('span', { class: 'badge' }, t('ui.comingSoon'))),
+        h('h3', null, t('chapters.' + ch.key + '.title')),
+        h('p', null, t('chapters.' + ch.key + '.desc')),
+        list);
+    }
+
+    function lessonCard(c, ch) {
       var title = t('catalog.' + c.key + '.title');
       var desc = t('catalog.' + c.key + '.desc');
       if (c.soon) {
         return h('div', { class: 'lesson-card soon' },
-          h('div', { class: 'row' }, h('div', { class: 'num' }, String(c.id)), h('span', { class: 'spacer' }),
+          h('div', { class: 'row' }, h('div', { class: 'num' }, c.code), h('span', { class: 'spacer' }),
             h('span', { class: 'badge' }, t('ui.comingSoon'))),
           h('h3', null, title),
           h('p', null, desc));
@@ -63,8 +99,8 @@
         : started ? h('span', { class: 'badge hot' }, t('home.inProgress')) : h('span', { class: 'badge' }, t('home.notStarted'));
       var pct = p.completed ? 100 : started ? Math.round((p.max + 1) / (c.pages + 1) * 100) : 0;
       var href = '#/lesson/' + c.id + '/' + (started && !p.completed ? (p.slide || 0) + 1 : 1);
-      return h('a', { class: 'lesson-card', href: href },
-        h('div', { class: 'row' }, h('div', { class: 'num' }, String(c.id)), h('span', { class: 'spacer' }), status),
+      return h('a', { class: 'lesson-card', href: href, style: { '--ch-color': ch.accent || 'var(--primary)' } },
+        h('div', { class: 'row' }, h('div', { class: 'num' }, c.code), h('span', { class: 'spacer' }), status),
         h('h3', null, title),
         h('p', null, desc),
         h('div', { class: 'meta' },

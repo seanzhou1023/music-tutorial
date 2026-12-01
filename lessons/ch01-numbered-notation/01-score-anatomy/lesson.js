@@ -968,7 +968,7 @@
       ['note', 'rest', 'dash', 'barline', 'final', 'lyrics'].forEach(function (p) { recap.appendChild(item(p)); });
       stage.appendChild(h('div', { class: 'panel' }, recap,
         h('div', { class: 'row center', style: { marginTop: '18px' } },
-          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/1/quiz' }, '✎ ' + tk('slides.summary.cta')))));
+          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/' + L.lesson.id + '/quiz' }, '✎ ' + tk('slides.summary.cta')))));
       return {};
     }
   });
@@ -1000,5 +1000,5 @@
     }
   ];
 
-  MT.registerLesson({ id: 1, key: K, slides: slides, quiz: quiz });
+  MT.registerLesson({ id: '1-1', code: '1.1', chapter: 1, key: K, slides: slides, quiz: quiz });
 })();

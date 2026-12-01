@@ -2,10 +2,11 @@
  * app.js — boots the app: top bar (language switch, sound), hash router,
  * lazy loading of lessons.
  *
- * Routes:  #/                 home
- *          #/lesson/1         lesson 1 (resumes where you left off)
- *          #/lesson/1/3       lesson 1, page 3
- *          #/lesson/1/quiz    lesson 1 quiz
+ * Routes:  #/                   home (chapters & lessons)
+ *          #/lesson/1-1         chapter 1, lesson 1 (resumes where you left off)
+ *          #/lesson/1-1/3       chapter 1, lesson 1, page 3
+ *          #/lesson/1-1/quiz    chapter 1, lesson 1 quiz
+ *          (#/lesson/1/... still works via legacy alias -> 1-1)
  */
 (function () {
   'use strict';
@@ -27,7 +28,7 @@
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (!parts.length) return { name: 'home' };
     if (parts[0] === 'lesson' && parts[1]) {
-      var id = parseInt(parts[1], 10);
+      var id = MT.normalizeLessonId(parts[1]);
       if (parts[2] === 'quiz') return { name: 'quiz', id: id };
       return { name: 'lesson', id: id, slide: parts[2] ? Math.max(0, parseInt(parts[2], 10) - 1 || 0) : null };
     }
@@ -35,7 +36,7 @@
   }
 
   function catalogEntry(id) {
-    return MT.catalog.filter(function (c) { return c.id === id && !c.soon; })[0];
+    return MT.findLesson(id);
   }
 
   /** Load a lesson's translation files (one per language) and its lesson.js. */
@@ -116,9 +117,14 @@
     crumbs.appendChild(h('a', { href: '#/' }, t('ui.home')));
     var entry = catalogEntry(r.id);
     if (entry) {
+      if (entry.chapter) {
+        crumbs.appendChild(h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'));
+        crumbs.appendChild(h('a', { href: '#/' },
+          t('ui.chapter', { n: entry.chapter.id }) + ' · ' + t('chapters.' + entry.chapter.key + '.title')));
+      }
       crumbs.appendChild(h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'));
       crumbs.appendChild(h('a', { href: '#/lesson/' + r.id + '/1' },
-        t('ui.lesson', { n: r.id }) + ' · ' + t('catalog.' + entry.key + '.title')));
+        entry.code + ' ' + t('catalog.' + entry.key + '.title')));
     }
     if (r.name === 'quiz') {
       crumbs.appendChild(h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'));
@@ -139,7 +145,7 @@
   }
 
   function paintTitle() {
-    document.title = MT.i18n.lang === 'zh' ? '简谱入门' : 'Numbered Notation — Music Theory Basics';
+    document.title = MT.i18n.lang === 'zh' ? '乐理入门' : 'Music Theory Basics';
   }
 
   function paintMute() { muteBtn.setAttribute('aria-pressed', String(MT.audio.muted)); }

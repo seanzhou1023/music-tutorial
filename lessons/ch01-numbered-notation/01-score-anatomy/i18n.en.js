@@ -27,7 +27,7 @@ MT.i18n.add('en', {
 
     slides: {
       intro: {
-        kicker: 'Lesson 1 · Welcome',
+        kicker: 'Lesson 1.1 · Welcome',
         title: 'What is numbered notation?',
         body: [
           '**Numbered musical notation** writes music using the numbers **1 to 7** instead of dots on five lines. It is easy to learn and lets beginners read melodies right away.',
@@ -161,7 +161,7 @@ MT.i18n.add('en', {
           'Now for the body of the score. Each number is a [[note|note]]. The seven numbers are the seven steps of a scale, sung **do re mi fa sol la ti**.',
           'Two more symbols you’ll meet right away:',
           '- `0` is a [[rest|rest]] — be **silent** for one beat\n- `–` is a [[dash|dash]] — **hold** the note before it for one more beat',
-          'Tap the steps to hear the notes, then compare the three patterns. (Lesson 2 is all about notes!)'
+          'Tap the steps to hear the notes, then compare the three patterns. (Lesson 1.2 is all about notes!)'
         ],
         try: 'Tap the steps, then compare the patterns',
         solfege: ['do', 're', 'mi', 'fa', 'sol', 'la', 'ti'],

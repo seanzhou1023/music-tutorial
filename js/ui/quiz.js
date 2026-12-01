@@ -298,7 +298,7 @@
       var q = qs[st.idx];
       var base = lesson.key + '.quiz.' + q.id;
 
-      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.id })));
+      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
       if (st.idx === 0 && st.phase === 'answer') root.appendChild(h('p', { class: 'muted' }, t('quiz.intro', { total: qs.length })));
       root.appendChild(h('div', { class: 'quiz-head' },
         h('div', { class: 'progress' }, h('i', { style: { width: (st.idx / qs.length * 100) + '%' } })),
@@ -386,7 +386,7 @@
     function renderResults(animate) {
       var sc = st.score;
       var qs = lesson.quiz;
-      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.id })));
+      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
       var card = h('div', { class: 'quiz-card results' + (animate ? ' enter' : '') });
 
       var R = 70, C = 2 * Math.PI * R;

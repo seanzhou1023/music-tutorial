@@ -15,15 +15,26 @@
   var t = MT.t;
 
   /* ---------- progress (localStorage) ---------- */
-  function getProgress(id) {
+  function readAllProgress() {
     var all = util.store.get('progress', {});
-    return all[id] || {};
+    // Migrate legacy single-chapter lesson id "1" -> "1-1" once.
+    if (all['1'] && !all['1-1']) {
+      all['1-1'] = all['1'];
+      delete all['1'];
+      util.store.set('progress', all);
+    }
+    return all;
+  }
+  function getProgress(id) {
+    var key = MT.normalizeLessonId ? MT.normalizeLessonId(id) : String(id);
+    return readAllProgress()[key] || {};
   }
   function saveProgress(id, patch) {
-    var all = util.store.get('progress', {});
-    all[id] = Object.assign({}, all[id] || {}, patch);
+    var key = MT.normalizeLessonId ? MT.normalizeLessonId(id) : String(id);
+    var all = readAllProgress();
+    all[key] = Object.assign({}, all[key] || {}, patch);
     util.store.set('progress', all);
-    return all[id];
+    return all[key];
   }
   MT.progress = { get: getProgress, save: saveProgress };
 
