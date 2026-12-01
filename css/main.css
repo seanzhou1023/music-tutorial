@@ -429,6 +429,35 @@ code.sym {
 .piano .lbl.deg .hdot { display: block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin: 0 auto 2px; }
 .piano .wk.is-tonic .lbl.deg, .piano .bk.is-tonic .lbl.deg { text-decoration: underline; text-underline-offset: 3px; }
 
+/* pitch names & solfege comparison */
+.pitch-readout {
+  display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pitch-pill {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  padding: 8px 16px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--line);
+  font-size: 14px; color: var(--ink-2);
+}
+.pitch-pill b { font-family: var(--score-font); font-size: 22px; color: var(--ink); }
+.pitch-pill.solfege { border-color: color-mix(in srgb, var(--c-key) 40%, white); background: color-mix(in srgb, var(--c-key) 8%, white); }
+.pitch-pill.solfege b { color: var(--c-key); }
+
+.pitch-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+}
+.pitch-col {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card);
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.pitch-col:hover { border-color: var(--c-key); }
+.pitch-col.on { background: color-mix(in srgb, var(--c-key) 14%, white); border-color: var(--c-key); transform: translateY(-2px); }
+.pitch-col .let { font-family: var(--score-font); font-size: 15px; font-weight: 700; color: var(--muted); }
+.pitch-col .num { font-family: var(--score-font); font-size: 24px; font-weight: 800; color: var(--c-key); line-height: 1.1; }
+.pitch-col .sol { font-size: 13px; font-weight: 650; color: var(--ink-2); }
+.pitch-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; gap: 6px; }
+
 .num-strip { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; font-family: var(--score-font); font-size: 26px; font-weight: 700; }
 .num-strip span { min-width: 34px; text-align: center; padding: 2px 0; border-radius: 8px; transition: background .15s, color .15s, transform .15s; }
 .num-strip span.bl { min-width: 14px; color: var(--muted); font-weight: 400; }

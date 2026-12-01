@@ -335,11 +335,94 @@
     }
   });
 
-  /* 5 — Key signature ---------------------------------------------------- */
+  /* 5 — Pitch names (C..B) & solfege (1..7 / do..ti) --------------------- */
+  var WHITE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var DEG = [0, 0, 2, 4, 5, 7, 9, 11];
+
+  slides.push({
+    id: 'pitch', part: 'key',
+    mount: function (stage, L) {
+      var solf = tk('slides.notes.solfege');
+      var base = 60; // C4
+      var letterVal = h('b', null, 'C');
+      var solVal = h('b', null, '1 · ' + solf[0]);
+      var readout = h('div', { class: 'pitch-readout', 'aria-live': 'polite' },
+        h('div', { class: 'pitch-pill' }, h('span', null, tk('slides.pitch.letterLabel')), letterVal),
+        h('div', { class: 'pitch-pill solfege' }, h('span', null, tk('slides.pitch.solfegeLabel')), solVal));
+
+      var cols = [];
+      function selectDegree(d) {
+        var idx = d - 1;
+        letterVal.textContent = WHITE_LETTERS[idx];
+        solVal.textContent = d + ' · ' + solf[idx];
+        cols.forEach(function (c, i) { c.classList.toggle('on', i === idx); });
+      }
+
+      var pn = W.piano({
+        from: base, octaves: 1,
+        onKey: function (m) {
+          var off = m - base;
+          var d = DEG.indexOf(off, 1);
+          if (d >= 1) selectDegree(d);
+        }
+      });
+      var labels = {};
+      for (var d = 1; d <= 7; d++) labels[base + DEG[d]] = { text: String(d), tonic: d === 1 };
+      pn.mark(labels);
+
+      var playBtn = W.playToggle({
+        label: tk('slides.pitch.playAll'), className: 'btn-primary',
+        start: function (done) {
+          var list = [1, 2, 3, 4, 5, 6, 7].map(function (dd, i) {
+            return { t: i * 0.6, d: 0.6, midi: base + DEG[dd], deg: dd };
+          });
+          return A.play(list, {
+            bpm: 92,
+            onEvent: function (ev) { pn.press(ev.midi, 320); selectDegree(ev.deg); },
+            onEnd: done
+          });
+        }
+      });
+
+      stage.appendChild(h('div', { class: 'panel' },
+        readout,
+        pn.el,
+        h('div', { class: 'row center', style: { marginTop: '14px' } }, playBtn.el)));
+
+      var grid = h('div', { class: 'pitch-grid' });
+      for (var k = 1; k <= 7; k++) {
+        (function (deg) {
+          var col = h('button', {
+            type: 'button', class: 'pitch-col' + (deg === 1 ? ' on' : ''),
+            'aria-label': WHITE_LETTERS[deg - 1] + ' = ' + deg + ' ' + solf[deg - 1]
+          },
+          h('span', { class: 'let' }, WHITE_LETTERS[deg - 1]),
+          h('span', { class: 'num' }, String(deg)),
+          h('span', { class: 'sol' }, solf[deg - 1]));
+          col.addEventListener('click', function () {
+            var m = base + DEG[deg];
+            A.note(m, 0.75);
+            pn.press(m, 300);
+            selectDegree(deg);
+          });
+          cols.push(col);
+          grid.appendChild(col);
+        })(k);
+      }
+
+      stage.appendChild(h('div', { class: 'panel' },
+        h('h4', { html: '🎹 ' + util.richInline(tk('slides.pitch.tableTitle')) }),
+        grid,
+        h('p', { class: 'hint', html: util.richInline(tk('slides.pitch.hint')) })));
+
+      return {};
+    }
+  });
+
+  /* 6 — Key signature ---------------------------------------------------- */
   var KEYS = ['C', 'D', 'E', 'F', 'G', 'A', 'bB'];
   var SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
   var FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
-  var DEG = [0, 0, 2, 4, 5, 7, 9, 11];
 
   slides.push({
     id: 'key', part: 'key',

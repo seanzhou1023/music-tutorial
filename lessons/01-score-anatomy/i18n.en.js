@@ -89,6 +89,22 @@ MT.i18n.add('en', {
         qWrong: 'Remember: Words = lyrics, Music = melody.'
       },
 
+      pitch: {
+        kicker: 'Header · Quick prep',
+        title: 'Letter names & solfège',
+        body: [
+          'Before reading a key signature like `1 = C`, it helps to know the **two ways** music names notes:',
+          '- **Letter names (`C D E F G A B`)** are **fixed** pitches on a piano — like permanent house numbers that never move.\n- **Solfège (`1–7` · do re mi fa sol la ti)** are the **singing names** — like “1st, 2nd, 3rd…”, which can shift higher or lower together.',
+          'Tap any white key or card below to hear the note and see both names side by side.'
+        ],
+        try: 'Tap the keys to compare both names',
+        letterLabel: 'Letter (fixed)',
+        solfegeLabel: 'Solfège (singing)',
+        playAll: 'Play C → B',
+        tableTitle: 'In C major (`1 = C`)',
+        hint: 'Next page: see what happens when `1 (do)` moves from **C** to another letter!'
+      },
+
       key: {
         kicker: 'Header · 3',
         title: 'Key signature',

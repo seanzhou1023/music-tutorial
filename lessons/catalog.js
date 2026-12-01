@@ -13,7 +13,7 @@
   MT.registerLesson = function (lesson) { MT.lessons[lesson.id] = lesson; };
 
   MT.catalog = [
-    { id: 1, key: 'l1', dir: 'lessons/01-score-anatomy/', pages: 12 },
+    { id: 1, key: 'l1', dir: 'lessons/01-score-anatomy/', pages: 13 },
     { id: 2, key: 'l2', soon: true },
     { id: 3, key: 'l3', soon: true },
     { id: 4, key: 'l4', soon: true },
