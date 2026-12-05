@@ -250,6 +250,38 @@ a.lesson-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg);
   position: sticky; top: calc(var(--topbar-h) + 16px);
 }
 .slide-kicker { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); margin: 0 0 6px; }
+
+/* ---------------------------------------------------------------- read aloud */
+.slide-head { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 6px; }
+.slide-head .slide-kicker { margin: 0; }
+.q-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.q-top .q-type { margin-bottom: 0; }
+.narrate-ctl { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.narrate-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--ink-2); font-size: 13.5px; font-weight: 700; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.narrate-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+.narrate-btn.icon { width: 32px; padding: 0; font-size: 13px; }
+.narrate-ctl[data-state="playing"] .narrate-btn.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.narrate-ctl[data-state="paused"] .narrate-btn.main { border-color: var(--primary); color: var(--primary); }
+.narrate-btn .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.narrate-btn .eq i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; animation: eq 0.9s ease-in-out infinite; transform-origin: bottom; }
+.narrate-btn .eq i:nth-child(2) { animation-delay: -.3s; }
+.narrate-btn .eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.reading {
+  background: color-mix(in srgb, var(--active) 22%, transparent);
+  border-radius: 6px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--active) 22%, transparent);
+  transition: background .25s, box-shadow .25s;
+}
+.opt.reading { box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 55%, transparent); }
+@media (max-width: 640px) {
+  .narrate-btn.main .lbl { display: none; }
+  .narrate-btn.main { width: 36px; padding: 0; }
+}
 .slide-text h2 { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.25; margin: 0 0 12px; }
 .slide-text h2 .zh-term { font-size: .62em; font-weight: 600; color: var(--muted); margin-left: 8px; white-space: nowrap; }
 .rich p { margin: 0 0 12px; }

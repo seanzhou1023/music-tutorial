@@ -98,6 +98,7 @@
       btn.addEventListener('click', function () {
         if (handle && handle.playing) { handle.stop(); return; }
         MT.audio.unlock();
+        if (MT.narrator && MT.narrator.state === 'playing') MT.narrator.stop({ keepSession: true });
         btn.classList.add('playing');
         btn.textContent = '■';
         handle = c.q.play(function () {
@@ -332,9 +333,11 @@
     var root = h('div', { class: 'quiz' });
     main.appendChild(root);
     var cleanup = null;
+    var narr = null;
 
     function render(animate) {
       if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
+      if (narr) { narr.destroy(); narr = null; }
       MT.audio.stop();
       util.clear(root);
       if (st.phase === 'done') renderResults(animate);
@@ -353,8 +356,10 @@
         h('div', { class: 'count muted small' }, t('quiz.progress', { n: st.idx + 1, total: qs.length }))));
 
       var card = h('div', { class: 'quiz-card' + (animate ? ' enter' : '') });
-      card.appendChild(h('div', { class: 'q-type' }, (TYPE_ICON[q.type] || '') + ' ' + t('quiz.types.' + q.type)));
-      card.appendChild(h('div', { class: 'q-prompt rich', html: util.rich(t(base + '.prompt')) }));
+      var promptEl = h('div', { class: 'q-prompt rich', html: util.rich(t(base + '.prompt')) });
+      var top = h('div', { class: 'q-top' }, h('div', { class: 'q-type' }, (TYPE_ICON[q.type] || '') + ' ' + t('quiz.types.' + q.type)));
+      card.appendChild(top);
+      card.appendChild(promptEl);
       var body = h('div', { class: 'q-body' });
       var fbBox = h('div', { 'aria-live': 'polite' });
       var hint = h('span', { class: 'muted small spacer' });
@@ -370,6 +375,26 @@
         locked: function () { return st.phase !== 'answer'; }
       });
       cleanup = ctl.destroy || null;
+
+      // Read-aloud: the question and its options; after checking, the explanation.
+      function questionBlocks() {
+        var blocks = MT.narrator.blocksFrom([promptEl]);
+        body.querySelectorAll('.opts .opt').forEach(function (o) {
+          var letter = o.getAttribute('data-letter');
+          var text = MT.narrator.textOf(o);
+          if (text) blocks.push({ el: o, text: (letter ? letter + (MT.i18n.lang === 'zh' ? '，' : ', ') : '') + text + (/[.。!?！？]$/.test(text) ? '' : '.') });
+        });
+        return blocks;
+      }
+      function feedbackBlocks() {
+        var fbEl = fbBox.querySelector('.q-feedback');
+        return fbEl ? MT.narrator.blocksFrom([fbEl.querySelector('.title'), fbEl.querySelector('.rich')]) : [];
+      }
+      if (MT.narrator) {
+        narr = MT.narrator.controls(function () { return st.phase === 'feedback' ? feedbackBlocks() : questionBlocks(); });
+        top.appendChild(h('span', { class: 'spacer' }));
+        top.appendChild(narr.el);
+      }
 
       function paintBtn() {
         if (st.phase === 'answer') {
@@ -400,6 +425,7 @@
           ctl.reveal();
           showFeedback(ok);
           paintBtn();
+          if (narr && MT.narrator.session) narr.say(feedbackBlocks());
           btn.focus();
         } else {
           st.idx++;
@@ -412,6 +438,7 @@
 
       if (st.phase === 'feedback') { ctl.reveal(); showFeedback(!!st.results[q.id]); }
       paintBtn();
+      if (narr) narr.autoStart();
     }
 
     function finish() {
@@ -511,6 +538,7 @@
       relang: function () { render(false); },
       destroy: function () {
         if (cleanup) cleanup();
+        if (narr) { narr.destroy(); narr = null; }
         MT.audio.stop();
         root.remove();
       }

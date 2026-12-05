@@ -166,6 +166,7 @@ Keep the structure flat, predictable, and modular so adding lessons or languages
 │   │   ├── util.js                # DOM builders, mini-markdown, localStorage, disposer, emitter, toast, confetti
 │   │   ├── i18n.js                # Language registry, t(key, params), fallback, live switching
 │   │   ├── audio.js               # Optional Web Audio SFX (correct/wrong/tap/done) + subject synth
+│   │   ├── narrator.js            # Read-aloud: Web Speech API voices, per-language pronunciation, controls
 │   │   └── <domain-engine>.js     # Subject-specific SVG/Canvas renderer (e.g., jianpu.js, graph.js, geomap.js)
 │   ├── i18n/
 │   │   ├── ui.en.js               # Shared UI strings (English)
@@ -283,16 +284,30 @@ The quiz engine is **100% subject-agnostic** and supports **7 interactive questi
 
 ---
 
-## 6. Routing, State & Deployment
+## 6. Read-Aloud Narration (`narrator.js`)
 
-### 6.1 Hash Routing (`app.js`)
+Every slide and quiz question can be read aloud in the active language, using the browser's built-in **Web Speech API**: no audio files, no server, works on GitHub Pages.
+
+- **Controls** (top-right of the slide text card and of each quiz card): `🔊 Read aloud` → `⏸ Pause` / `▶ Resume`, `↻ Restart`, `■ Stop`. Use `MT.narrator.controls(getBlocks)`; it returns `{ el, autoStart(), say(blocks), destroy() }`.
+- **What is read:** slide title → explanation paragraphs and bullets → the green "Try it" hint. For quiz questions: the prompt, then each option with its letter ("A, …"). After **Check**, the result and explanation are read.
+- **Read-aloud mode:** once started, every slide or question the learner moves to is read automatically until they press Pause/Stop or return Home. Switching language re-reads the slide with the new language's voice.
+- **Sentence chunks:** text is split into sentences. The current sentence's block is highlighted (`.reading`). Pause cancels speech and Resume restarts the interrupted sentence; this is reliable on every browser, unlike native `pause()`, and avoids Chrome's cut-off on long utterances.
+- **Voice choice per language:** prefer the exact locale (`en-US`, `zh-CN`). Rank Google/Natural/Neural/Siri voices higher. Exclude novelty voices, and exclude Cantonese (`zh-HK`/`yue`) for Mandarin text.
+- **Pronunciation layer (`speakable(text, lang)`):** converts display notation into speech. Examples: `4/4` → "four-four time" / "四四拍", `♩= 96` → "quarter note equals 96", `1̇` → "high 1", `C♯` → "C sharp" / "升C", `3 → 4` → "3 to 4" (other arrows become a pause), solfège → "doh ray mee…" / "哆来咪…". Add rules here when a new subject introduces new symbols (e.g. math operators, map units).
+- **Coexistence with other audio:** pressing any music Play button or a Guided tour pauses narration. Auto-starting tours are skipped while read-aloud mode is on. Hiding the tab pauses; muting stops.
+- **Authoring rule:** write slide text so it also sounds right when spoken. Avoid meaning carried only by symbols or layout, or add a `speakable` rule for the symbol.
+- **QA:** dump every spoken sentence for all slides and languages and review it (see the `narr-test` approach: a fake `speechSynthesis` records utterances deterministically).
+
+## 7. Routing, State & Deployment
+
+### 7.1 Hash Routing (`app.js`)
 Use hash URLs so deep links and browser Back/Forward work on GitHub Pages without server-side URL rewriting:
 - `#/` — Home page (hero, active chapter grids, upcoming chapters roadmap, progress overview)
 - `#/lesson/:id` — Resumes Lesson `:id` (e.g., `1-1`) at the last visited slide
 - `#/lesson/:id/:slide` — Opens Lesson `:id` at 1-based slide `:slide`
 - `#/lesson/:id/quiz` — Opens Lesson `:id` quiz
 
-### 6.2 `localStorage` Schema
+### 7.2 `localStorage` Schema
 All keys are namespaced under a short project prefix (e.g., `mt.` for Music Tutorial, `math.` for Math Tutorial, `geo.` for Geography Tutorial):
 - `<prefix>.lang` — Active language code (`"en"`, `"zh"`, …)
 - `<prefix>.muted` — Boolean sound-effects mute flag
@@ -310,14 +325,14 @@ All keys are namespaced under a short project prefix (e.g., `mt.` for Music Tuto
   ```
   `completed` becomes `true` when the learner achieves `>= 60%` on the lesson's quiz.
 
-### 6.3 GitHub Pages Deployment
+### 7.3 GitHub Pages Deployment
 - Include an empty `.nojekyll` file at the repository root.
 - Use **relative paths only** (`css/main.css`, `js/app.js`, `lessons/01-.../`) — never leading `/` — so the site works cleanly under project subpaths like `https://<user>.github.io/<repo>/`.
 - Configure GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**.
 
 ---
 
-## 7. Automated Testing & Visual QA Checklist (For Agents)
+## 8. Automated Testing & Visual QA Checklist (For Agents)
 
 Before declaring a tutorial or lesson complete, agents **must** run an automated headless Chrome (CDP / Playwright) verification pass across **all supported languages** and **both desktop (`1280 × 860`) and mobile (`390 × 844`)** viewports:
 
@@ -334,7 +349,7 @@ Before declaring a tutorial or lesson complete, agents **must** run an automated
 
 ---
 
-## 8. Quick-Start Prompt Template for Future Tutorials
+## 9. Quick-Start Prompt Template for Future Tutorials
 
 When asking an AI agent to create a new tutorial in this style (for example, Mathematics or Geography), you can provide this prompt alongside `DESIGN.md`:
 
