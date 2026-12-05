@@ -471,7 +471,7 @@
       paintStreak();
       setMode(st.mode);
       L.dispose.add(tour.stop);
-      if (!st.toured && st.mode === 'tour' && !(MT.narrator && MT.narrator.session)) {
+      if (!st.toured && st.mode === 'tour') {
         st.toured = true;
         L.dispose.timeout(tour.start, 900);
       }

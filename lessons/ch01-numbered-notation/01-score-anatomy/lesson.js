@@ -152,11 +152,7 @@
       var touring = false;
       var currentIdx = st.currentIdx !== undefined ? st.currentIdx : -1;
       var counter = h('span', { class: 'muted small' });
-      var tourBtn = W.button(t('ui.tour'), function () {
-        if (touring) { stopTour(); return; }
-        if (MT.narrator && MT.narrator.state === 'playing') MT.narrator.pause();
-        startTour();
-      }, 'btn-primary btn-sm', '▶');
+      var tourBtn = W.button(t('ui.tour'), function () { if (touring) stopTour(); else startTour(); }, 'btn-primary btn-sm', '▶');
       var prevStepBtn = W.button(t('ui.prevStep'), function () { stepBy(-1); }, 'btn-sm', '‹');
       var nextStepBtn = W.button(t('ui.nextStep'), function () { stepBy(1); }, 'btn-sm', '›');
       // Put the › icon on the right side of Next step for visual symmetry.
@@ -257,7 +253,7 @@
       var reTip = debounce(placeTip, 120);
       L.dispose.listen(window, 'resize', reTip);
       L.dispose.add(reTip.cancel);
-      if (!st.toured && !(MT.narrator && MT.narrator.session)) { st.toured = true; L.dispose.timeout(startTour, 900); }
+      if (!st.toured) { st.toured = true; L.dispose.timeout(startTour, 900); }
       else if (currentIdx >= 0) { requestAnimationFrame(function () { if (sp.host.isConnected) show(MAP_PARTS[currentIdx]); }); }
 
       return {

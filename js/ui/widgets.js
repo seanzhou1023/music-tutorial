@@ -24,8 +24,6 @@
     btn.addEventListener('click', function () {
       if (handle && handle.playing) { handle.stop(); return; }
       MT.audio.unlock();
-      // Music and narration shouldn't talk over each other.
-      if (MT.narrator && MT.narrator.state === 'playing') MT.narrator.pause();
       if (o.onStart) o.onStart();
       handle = o.start(function (res) {
         handle = null;
@@ -282,11 +280,7 @@
     var idx = o.start !== undefined ? o.start : -1;
     var timer = null;
     var running = false;
-    var tourBtn = button(t('ui.tour'), function () {
-      if (running) { stop(); return; }
-      if (MT.narrator && MT.narrator.state === 'playing') MT.narrator.pause();
-      start();
-    }, 'btn-primary btn-sm', '▶');
+    var tourBtn = button(t('ui.tour'), function () { if (running) stop(); else start(); }, 'btn-primary btn-sm', '▶');
     var prevBtn = button(t('ui.prevStep'), function () { go(idx - 1); }, 'btn-sm', '‹');
     var nextBtn = button(t('ui.nextStep'), function () { go(idx < 0 ? 0 : idx + 1); }, 'btn-sm', '›');
     nextBtn.appendChild(nextBtn.querySelector('.ico')); // icon on the right

@@ -116,39 +116,22 @@
       }
 
       var text = h('section', { class: 'slide-text' });
-      var head = h('div', { class: 'slide-head' });
-      text.appendChild(head);
       if (MT.i18n.has(base + '.kicker')) {
         var kicker = h('p', { class: 'slide-kicker' }, t(base + '.kicker'));
         if (sd.part) kicker.style.color = 'var(--c-' + sd.part + ')';
-        head.appendChild(kicker);
+        text.appendChild(kicker);
       }
       var title = h('h2', null, t(base + '.title'));
       if (MT.i18n.has(base + '.sub')) title.appendChild(h('span', { class: 'zh-term' }, t(base + '.sub')));
       text.appendChild(title);
-      var richEl = h('div', { class: 'rich', html: util.rich(t(base + '.body')) });
-      text.appendChild(richEl);
-      var tryEl = null;
-      if (MT.i18n.has(base + '.try')) {
-        tryEl = h('div', { class: 'try-tag' }, h('span', { 'aria-hidden': 'true' }, '👆 '), t(base + '.try'));
-        text.appendChild(tryEl);
-      }
+      text.appendChild(h('div', { class: 'rich', html: util.rich(t(base + '.body')) }));
+      if (MT.i18n.has(base + '.try')) text.appendChild(h('div', { class: 'try-tag' }, '👆 ' + t(base + '.try')));
 
       var stage = h('section', { class: 'slide-stage', 'aria-label': t(base + '.title') });
       slideEl.appendChild(text);
       slideEl.appendChild(stage);
 
       dispose = util.disposer();
-
-      // Read-aloud controls (title, explanation and the "try it" hint).
-      var narr = MT.narrator ? MT.narrator.controls(function () {
-        return MT.narrator.blocksFrom([title, richEl, tryEl]);
-      }) : null;
-      if (narr) {
-        head.appendChild(h('span', { class: 'spacer' }));
-        head.appendChild(narr.el);
-        dispose.add(narr.destroy);
-      }
       var api = {
         lesson: lesson,
         index: index,
@@ -166,7 +149,6 @@
       }
       bindTerms(text);
       paintChrome();
-      if (narr) narr.autoStart();
 
       var prev = getProgress(lesson.id);
       saveProgress(lesson.id, { slide: index, max: Math.max(prev.max || 0, index) });

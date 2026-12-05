@@ -8,8 +8,6 @@ It's a **pure static site** (HTML + CSS + vanilla JavaScript) with no build step
 dependencies, so it runs on **GitHub Pages** as-is and also works when opening `index.html`
 directly from disk.
 
-Every slide and quiz question can be **read aloud** (🔊 Read aloud / Pause / Resume / Restart / Stop) in English or Chinese using the browser's built-in voices.
-
 See [DESIGN.md](DESIGN.md) for the reusable architecture and style guide.
 
 ## Curriculum Roadmap
@@ -38,7 +36,6 @@ css/main.css                                       all styles & concept color to
 js/core/util.js                                    DOM helpers, mini markup, localStorage, disposer, confetti
 js/core/i18n.js                                    language registry, t(key), fallback, live switching
 js/core/audio.js                                   Web Audio synth, metronome, sequence player
-js/core/narrator.js                                read-aloud narration (Web Speech API, per-language voices)
 js/core/jianpu.js                                  numbered-notation parser + interactive SVG renderer
 js/i18n/ui.{en,zh}.js                              interface strings, chapter & lesson catalog text
 js/ui/widgets.js                                   reusable controls (piano, playToggle, segmented, tips, pins)

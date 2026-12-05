@@ -83,7 +83,6 @@
     window.scrollTo(0, 0);
 
     if (r.name === 'home') {
-      if (MT.narrator) MT.narrator.stop(); // leaving the lessons ends read-aloud mode
       current = { type: 'home', view: MT.HomeView.mount(main) };
       return;
     }
@@ -150,7 +149,6 @@
   }
 
   function paintMute() { muteBtn.setAttribute('aria-pressed', String(MT.audio.muted)); }
-  MT.audio.onMute(paintMute);
 
   MT.i18n.onChange(function () {
     renderLangSwitch();
