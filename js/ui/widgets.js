@@ -328,7 +328,88 @@
     };
   }
 
+  /**
+   * Confirmation dialog. Returns a Promise<boolean>.
+   * o: { title, message, confirmLabel, cancelLabel, danger }
+   * Esc, the backdrop and Cancel all cancel; focus starts on Cancel (safer for destructive actions).
+   */
+  function confirmDialog(o) {
+    return new Promise(function (resolve) {
+      var opener = document.activeElement;
+      var titleId = 'dlg-' + Date.now();
+      var cancel = h('button', { type: 'button', class: 'btn' }, o.cancelLabel || t('ui.cancel'));
+      var ok = h('button', { type: 'button', class: 'btn ' + (o.danger ? 'btn-danger' : 'btn-primary') }, o.confirmLabel || t('ui.confirm'));
+      var box = h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+        h('h3', { id: titleId }, o.title),
+        o.message ? h('div', { class: 'rich', html: util.rich(o.message) }) : null,
+        h('div', { class: 'modal-actions' }, cancel, ok));
+      var backdrop = h('div', { class: 'modal-backdrop' }, box);
+      function close(result) {
+        document.removeEventListener('keydown', onKey, true);
+        backdrop.classList.add('closing');
+        setTimeout(function () { backdrop.remove(); }, util.reducedMotion ? 0 : 160);
+        if (opener && opener.focus && document.contains(opener)) opener.focus();
+        resolve(result);
+      }
+      function onKey(ev) {
+        if (ev.key === 'Escape') { ev.preventDefault(); close(false); }
+        if (ev.key === 'Tab') { // keep focus inside the dialog
+          var f = [cancel, ok];
+          var i = f.indexOf(document.activeElement);
+          ev.preventDefault();
+          f[(i + (ev.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+        }
+      }
+      cancel.addEventListener('click', function () { close(false); });
+      ok.addEventListener('click', function () { close(true); });
+      backdrop.addEventListener('click', function (ev) { if (ev.target === backdrop) close(false); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(backdrop);
+      cancel.focus();
+    });
+  }
+
+  /**
+   * Small popover menu attached to a trigger button.
+   * items: [{ label, icon, danger, onSelect }]. Closes on outside click, Esc or selection.
+   */
+  function popMenu(trigger, items) {
+    var menu = h('div', { class: 'pop-menu', role: 'menu' });
+    var open = false;
+    items.forEach(function (it) {
+      var b = h('button', { type: 'button', role: 'menuitem', class: 'pop-item' + (it.danger ? ' danger' : '') },
+        it.icon ? h('span', { class: 'ico', 'aria-hidden': 'true' }, it.icon) : null, it.label);
+      b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); hide(); it.onSelect(); });
+      menu.appendChild(b);
+    });
+    function onDoc(ev) { if (!menu.contains(ev.target) && ev.target !== trigger) hide(); }
+    function onKey(ev) { if (ev.key === 'Escape') { hide(); trigger.focus(); } }
+    function show() {
+      open = true;
+      menu.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      document.addEventListener('click', onDoc, true);
+      document.addEventListener('keydown', onKey);
+      var first = menu.querySelector('button');
+      if (first) first.focus();
+    }
+    function hide() {
+      if (!open) return;
+      open = false;
+      menu.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('click', onDoc, true);
+      document.removeEventListener('keydown', onKey);
+    }
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (open) hide(); else show(); });
+    return { el: menu, hide: hide };
+  }
+
   MT.W = {
+    confirm: confirmDialog,
+    popMenu: popMenu,
     playToggle: playToggle,
     playScore: playScore,
     segmented: segmented,

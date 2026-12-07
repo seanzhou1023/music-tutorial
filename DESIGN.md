@@ -101,7 +101,8 @@ Use each concept's `--c-<part>` color consistently across **all five UI touchpoi
 - **Home Page:**
   - Two-column Hero (Headline + lead + primary "Start / Continue" CTA + feature badges on the left; a tilted, animated preview diagram card on the right).
   - "What is [Topic]?" concise intro card.
-  - Responsive grid of Lesson Cards (`repeat(auto-fill, minmax(260px, 1fr))`) showing lesson number badge, status pill (`Not started` / `In progress` / `Completed`), description, page count, best quiz score, and a thin progress bar. Future lessons appear as dashed "Coming soon" cards to show the learning roadmap.
+  - Responsive grid of Lesson Cards (`repeat(auto-fill, minmax(260px, 1fr))`) showing lesson number badge, status pill (`Not started` / `In progress` / `Completed`), description, page count, best quiz score, and a thin progress bar. Started lessons get a `⋯` menu for resetting progress (see 7.2.1). Future lessons appear as dashed "Coming soon" cards to show the learning roadmap.
+  - A "Your progress" panel at the bottom summarizes completed lessons and holds the whole-course reset.
   - 3-step "How each lesson works" strip (`Watch & listen` → `Try it yourself` → `Check with a quiz`).
 - **Lesson View:**
   - Top progress bar + `current / total` numeric counter (`font-variant-numeric: tabular-nums`).
@@ -309,6 +310,18 @@ All keys are namespaced under a short project prefix (e.g., `mt.` for Music Tuto
   }
   ```
   `completed` becomes `true` when the learner achieves `>= 60%` on the lesson's quiz.
+
+### 7.2.1 Resetting Progress
+Learners can clear progress at four levels. Every reset asks for confirmation first (`W.confirm`: focus starts on **Cancel**; Esc and the backdrop also cancel), then re-renders the home page and shows a toast.
+
+| Level | Where | What is cleared |
+| --- | --- | --- |
+| **Lesson** | `⋯` menu on a started lesson card → *Restart lesson* | Page progress + quiz score + unfinished quiz attempt |
+| **Quiz** | Same menu → *Clear quiz score* (only when a quiz was taken or started) | `quizBest`, `quizLast`, `completed` + unfinished attempt; page progress kept |
+| **Chapter** | *↺ Reset chapter* in the chapter header | Everything for every lesson in the chapter |
+| **Course** | *Your progress* panel at the bottom of the home page → *Reset all progress* | All lesson progress; language and sound settings are kept |
+
+API: `MT.progress.clear(ids | null, 'all' | 'quiz')` and `MT.progress.has(id, 'any' | 'quiz')`. An unfinished quiz attempt (kept in memory by `quiz.js`) counts as progress. Reset buttons only appear when there is something to clear.
 
 ### 6.3 GitHub Pages Deployment
 - Include an empty `.nojekyll` file at the repository root.

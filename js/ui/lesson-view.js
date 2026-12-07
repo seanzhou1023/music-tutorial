@@ -36,7 +36,38 @@
     util.store.set('progress', all);
     return all[key];
   }
-  MT.progress = { get: getProgress, save: saveProgress };
+  /**
+   * Clear saved progress.
+   *   ids: lesson ids (array), or null for every lesson in the course
+   *   what: 'all' (pages + quiz, default) | 'quiz' (quiz score only; page progress is kept)
+   */
+  function clearProgress(ids, what) {
+    var all = readAllProgress();
+    var keys = ids ? ids.map(function (id) { return MT.normalizeLessonId ? MT.normalizeLessonId(id) : String(id); }) : Object.keys(all);
+    if (ids && MT.QuizView && MT.QuizView.resetSession) keys.forEach(function (k) { MT.QuizView.resetSession(k); });
+    keys.forEach(function (k) {
+      if (!all[k]) return;
+      if (what === 'quiz') {
+        delete all[k].quizBest;
+        delete all[k].quizLast;
+        delete all[k].completed;
+        if (!Object.keys(all[k]).length) delete all[k];
+      } else {
+        delete all[k];
+      }
+    });
+    // A quiz in progress isn't saved yet, so clear in-memory attempts too.
+    if (!ids && MT.QuizView && MT.QuizView.resetSession) MT.QuizView.resetSession(null);
+    util.store.set('progress', all);
+  }
+  /** Does a lesson have anything saved (or a quiz attempt in progress)? what: 'any' | 'quiz' */
+  function hasProgress(id, what) {
+    var p = getProgress(id);
+    var attempt = !!(MT.QuizView && MT.QuizView.hasSession && MT.QuizView.hasSession(id));
+    if (what === 'quiz') return p.quizBest !== undefined || attempt;
+    return p.max !== undefined || p.quizBest !== undefined || attempt;
+  }
+  MT.progress = { get: getProgress, save: saveProgress, clear: clearProgress, has: hasProgress };
 
   /* ---------- plain-text version of rich strings (for aria / reviews) ---------- */
   function plain(str) {

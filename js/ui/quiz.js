@@ -517,5 +517,17 @@
     };
   }
 
-  MT.QuizView = { mount: mount };
+  MT.QuizView = {
+    mount: mount,
+    /** Forget an in-progress attempt (id), or every attempt (null). */
+    resetSession: function (id) {
+      if (id === null || id === undefined) sessions = {};
+      else delete sessions[String(id)];
+    },
+    /** Is there an unfinished attempt with at least one answer? */
+    hasSession: function (id) {
+      var s = sessions[String(id)];
+      return !!s && s.phase !== 'done' && (s.idx > 0 || Object.keys(s.responses).length > 0);
+    }
+  };
 })();
