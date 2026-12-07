@@ -92,7 +92,8 @@
     var root = h('div', { class: 'lesson' });
     var bar = h('i');
     var count = h('div', { class: 'count' });
-    var head = h('div', { class: 'lesson-head' }, h('div', { class: 'progress' }, bar), count);
+    var menuHolder = h('span', { class: 'lesson-menu' });
+    var head = h('div', { class: 'lesson-head' }, h('div', { class: 'progress' }, bar), count, menuHolder);
     var slideEl = h('div', { class: 'slide' });
 
     var prevBtn = h('button', { type: 'button', class: 'btn' });
@@ -179,10 +180,9 @@
         inst = {};
       }
       bindTerms(text);
-      paintChrome();
-
       var prev = getProgress(lesson.id);
       saveProgress(lesson.id, { slide: index, max: Math.max(prev.max || 0, index) });
+      paintChrome();
     }
 
     /* Hovering / tapping a coloured term highlights that part of the score. */
@@ -203,7 +203,22 @@
       });
     }
 
+    /** "⋯" progress menu: restart this lesson (back to page 1) or clear its quiz score. */
+    function paintMenu() {
+      util.clear(menuHolder);
+      var menu = MT.W.Reset.menu(lesson, {
+        onLesson: function () {
+          states = {};
+          if (index === 0) renderSlide(true); else go(0);
+          window.scrollTo({ top: 0 });
+        },
+        onQuiz: paintMenu
+      });
+      if (menu) menuHolder.appendChild(menu);
+    }
+
     function paintChrome() {
+      paintMenu();
       var prog = getProgress(lesson.id);
       var max = Math.max(prog.max || 0, index);
       bar.style.width = ((index + 1) / (total + 1) * 100) + '%';

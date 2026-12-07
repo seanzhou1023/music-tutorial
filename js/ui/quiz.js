@@ -333,6 +333,25 @@
     main.appendChild(root);
     var cleanup = null;
 
+    /** Quiz title with the "⋯" progress menu (clear quiz score / restart lesson). */
+    function titleRow() {
+      var row = h('div', { class: 'quiz-title-row' },
+        h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
+      var menu = MT.W.Reset.menu(lesson, {
+        onQuiz: function () {
+          st = sessions[lesson.id] = newState(lesson);
+          render(true);
+          window.scrollTo({ top: 0 });
+        },
+        onLesson: function () { location.hash = '#/lesson/' + lesson.id + '/1'; }
+      });
+      if (menu) {
+        row.appendChild(h('span', { class: 'spacer' }));
+        row.appendChild(menu);
+      }
+      return row;
+    }
+
     function render(animate) {
       if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
       MT.audio.stop();
@@ -346,7 +365,7 @@
       var q = qs[st.idx];
       var base = lesson.key + '.quiz.' + q.id;
 
-      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
+      root.appendChild(titleRow());
       if (st.idx === 0 && st.phase === 'answer') root.appendChild(h('p', { class: 'muted' }, t('quiz.intro', { total: qs.length })));
       root.appendChild(h('div', { class: 'quiz-head' },
         h('div', { class: 'progress' }, h('i', { style: { width: (st.idx / qs.length * 100) + '%' } })),
@@ -434,7 +453,7 @@
     function renderResults(animate) {
       var sc = st.score;
       var qs = lesson.quiz;
-      root.appendChild(h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
+      root.appendChild(titleRow());
       var card = h('div', { class: 'quiz-card results' + (animate ? ' enter' : '') });
 
       var R = 70, C = 2 * Math.PI * R;

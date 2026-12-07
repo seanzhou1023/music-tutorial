@@ -407,9 +407,64 @@
     return { el: menu, hide: hide };
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Reset actions, shared by the home, lesson and quiz pages.            */
+  /* Each one asks for confirmation, clears, shows a toast, then onDone(). */
+  /* ------------------------------------------------------------------ */
+
+  // Titles live in the catalog (keyed by catalog key); a lesson's own text key can differ.
+  function lessonTitle(l) {
+    var entry = (MT.findLesson && MT.findLesson(l.id)) || l;
+    return t('catalog.' + entry.key + '.title');
+  }
+
+  function askReset(title, message, doClear, onDone) {
+    return confirmDialog({ title: title, message: message, confirmLabel: t('reset.confirm'), danger: true })
+      .then(function (yes) {
+        if (!yes) return false;
+        doClear();
+        util.toast(t('reset.done'), 'ok');
+        if (onDone) onDone();
+        return true;
+      });
+  }
+
+  var Reset = {
+    lesson: function (l, onDone) {
+      return askReset(t('reset.lessonTitle', { code: l.code }), t('reset.lessonMsg', { title: lessonTitle(l) }),
+        function () { MT.progress.clear([l.id], 'all'); }, onDone);
+    },
+    quiz: function (l, onDone) {
+      return askReset(t('reset.quizTitle', { code: l.code }), t('reset.quizMsg', { title: lessonTitle(l) }),
+        function () { MT.progress.clear([l.id], 'quiz'); }, onDone);
+    },
+    chapter: function (ch, onDone) {
+      var ids = ch.lessons.filter(function (l) { return !l.soon; }).map(function (l) { return l.id; });
+      return askReset(t('reset.chapterTitle', { n: ch.id }), t('reset.chapterMsg', { title: t('chapters.' + ch.key + '.title') }),
+        function () { MT.progress.clear(ids, 'all'); }, onDone);
+    },
+    course: function (onDone) {
+      return askReset(t('reset.courseTitle'), t('reset.courseMsg'), function () { MT.progress.clear(null, 'all'); }, onDone);
+    },
+    /**
+     * "⋯" progress menu for one lesson: Restart lesson (+ Clear quiz score when there is one).
+     * o: { onLesson, onQuiz } run after the matching reset. Returns null when there's nothing to reset.
+     */
+    menu: function (l, o) {
+      o = o || {};
+      if (!MT.progress.has(l.id)) return null;
+      var trigger = h('button', { type: 'button', class: 'card-menu-btn', title: t('reset.menu'), 'aria-label': t('reset.menu') + ': ' + l.code }, '⋯');
+      var items = [{ label: t('reset.lesson'), icon: '↺', danger: true, onSelect: function () { Reset.lesson(l, o.onLesson); } }];
+      if (MT.progress.has(l.id, 'quiz')) items.push({ label: t('reset.quiz'), icon: '✎', onSelect: function () { Reset.quiz(l, o.onQuiz); } });
+      var menu = popMenu(trigger, items);
+      return h('span', { class: 'menu-anchor' }, trigger, menu.el);
+    }
+  };
+
   MT.W = {
     confirm: confirmDialog,
     popMenu: popMenu,
+    Reset: Reset,
     playToggle: playToggle,
     playScore: playScore,
     segmented: segmented,

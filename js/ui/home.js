@@ -66,34 +66,9 @@
     }
     function lessonTitle(l) { return t('catalog.' + l.key + '.title'); }
 
-    /** Ask first, then clear, re-render and confirm with a toast. */
-    function confirmReset(o, doClear) {
-      MT.W.confirm({ title: o.title, message: o.message, confirmLabel: t('reset.confirm'), danger: true })
-        .then(function (yes) {
-          if (!yes) return;
-          doClear();
-          render();
-          util.toast(t('reset.done'), 'ok');
-        });
-    }
-    function resetLesson(l) {
-      confirmReset({ title: t('reset.lessonTitle', { code: l.code }), message: t('reset.lessonMsg', { title: lessonTitle(l) }) },
-        function () { MT.progress.clear([l.id], 'all'); });
-    }
-    function resetQuiz(l) {
-      confirmReset({ title: t('reset.quizTitle', { code: l.code }), message: t('reset.quizMsg', { title: lessonTitle(l) }) },
-        function () { MT.progress.clear([l.id], 'quiz'); });
-    }
-    function resetChapter(ch) {
-      confirmReset({
-        title: t('reset.chapterTitle', { n: ch.id }),
-        message: t('reset.chapterMsg', { title: t('chapters.' + ch.key + '.title') })
-      }, function () { MT.progress.clear(activeLessons(ch).map(function (l) { return l.id; }), 'all'); });
-    }
-    function resetCourse() {
-      confirmReset({ title: t('reset.courseTitle'), message: t('reset.courseMsg') },
-        function () { MT.progress.clear(null, 'all'); });
-    }
+    // All resets ask first (see MT.W.Reset), then re-render the home page.
+    function resetChapter(ch) { MT.W.Reset.chapter(ch, render); }
+    function resetCourse() { MT.W.Reset.course(render); }
 
     /** "Your progress" summary with the whole-course reset button. */
     function progressFooter() {
@@ -170,14 +145,9 @@
           h('span', null, t('home.pages', { n: c.pages })),
           p.quizBest !== undefined ? h('span', null, '· ⭐ ' + t('home.best', { n: p.quizBest })) : null),
         h('div', { class: 'progress' }, h('i', { style: { width: pct + '%' } })));
-      if (!MT.progress.has(c.id)) return card;
-
-      // "⋯" menu: restart the lesson, or clear only the quiz score.
-      var trigger = h('button', { type: 'button', class: 'card-menu-btn', title: t('reset.menu'), 'aria-label': t('reset.menu') + ': ' + c.code }, '⋯');
-      var items = [{ label: t('reset.lesson'), icon: '↺', danger: true, onSelect: function () { resetLesson(c); } }];
-      if (MT.progress.has(c.id, 'quiz')) items.push({ label: t('reset.quiz'), icon: '✎', onSelect: function () { resetQuiz(c); } });
-      var menu = MT.W.popMenu(trigger, items);
-      return h('div', { class: 'lesson-card-wrap has-menu' }, card, trigger, menu.el);
+      var menu = MT.W.Reset.menu(c, { onLesson: render, onQuiz: render });
+      if (!menu) return card;
+      return h('div', { class: 'lesson-card-wrap has-menu' }, card, menu);
     }
 
     render();

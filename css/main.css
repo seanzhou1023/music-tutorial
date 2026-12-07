@@ -205,14 +205,15 @@ a { color: inherit; }
 .lesson-card-wrap { position: relative; display: flex; }
 .lesson-card-wrap > .lesson-card { flex: 1; }
 .lesson-card-wrap.has-menu > .lesson-card > .row:first-child { padding-right: 38px; }
+.menu-anchor { position: relative; display: inline-flex; flex: none; }
+.lesson-card-wrap > .menu-anchor { position: absolute; top: 16px; right: 14px; z-index: 2; }
 .card-menu-btn {
-  position: absolute; top: 16px; right: 14px; z-index: 2;
   width: 32px; height: 32px; border-radius: 10px; border: 1px solid transparent; background: transparent;
   font-size: 20px; line-height: 1; color: var(--muted); display: grid; place-items: center;
 }
 .card-menu-btn:hover, .card-menu-btn[aria-expanded="true"] { background: var(--bg-2); border-color: var(--line); color: var(--ink); }
 .pop-menu {
-  position: absolute; top: 52px; right: 12px; z-index: 20; min-width: 200px;
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; min-width: 200px;
   display: none; flex-direction: column; padding: 6px;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
 }
@@ -225,6 +226,10 @@ a { color: inherit; }
 .pop-item.danger { color: var(--bad); }
 .pop-item .ico { width: 18px; text-align: center; }
 .chapter-head .reset-chapter { color: var(--muted); font-size: 13.5px; }
+.quiz-title-row { display: flex; align-items: center; gap: 8px; }
+.quiz-title-row .section-title { margin-bottom: 14px; }
+.lesson-menu { display: inline-flex; margin-left: -6px; }
+.lesson-menu .card-menu-btn, .quiz-title-row .card-menu-btn { border-color: var(--line); background: var(--card); }
 .chapter-head .reset-chapter:hover { color: var(--bad); }
 .progress-footer {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px;

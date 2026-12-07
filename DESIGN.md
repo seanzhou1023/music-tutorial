@@ -316,12 +316,12 @@ Learners can clear progress at four levels. Every reset asks for confirmation fi
 
 | Level | Where | What is cleared |
 | --- | --- | --- |
-| **Lesson** | `⋯` menu on a started lesson card → *Restart lesson* | Page progress + quiz score + unfinished quiz attempt |
-| **Quiz** | Same menu → *Clear quiz score* (only when a quiz was taken or started) | `quizBest`, `quizLast`, `completed` + unfinished attempt; page progress kept |
+| **Lesson** | `⋯` menu on a started lesson card, next to the page counter on every lesson page, or next to the quiz title → *Restart lesson* | Page progress + quiz score + unfinished quiz attempt |
+| **Quiz** | Same `⋯` menu → *Clear quiz score* (only when a quiz was taken or started) | `quizBest`, `quizLast`, `completed` + unfinished attempt; page progress kept. On the quiz page, the quiz restarts at question 1 |
 | **Chapter** | *↺ Reset chapter* in the chapter header | Everything for every lesson in the chapter |
 | **Course** | *Your progress* panel at the bottom of the home page → *Reset all progress* | All lesson progress; language and sound settings are kept |
 
-API: `MT.progress.clear(ids | null, 'all' | 'quiz')` and `MT.progress.has(id, 'any' | 'quiz')`. An unfinished quiz attempt (kept in memory by `quiz.js`) counts as progress. Reset buttons only appear when there is something to clear.
+API: `MT.progress.clear(ids | null, 'all' | 'quiz')`, `MT.progress.has(id, 'any' | 'quiz')`, and the shared UI helpers `MT.W.Reset.{lesson, quiz, chapter, course, menu}` (confirmation + toast built in). An unfinished quiz attempt (kept in memory by `quiz.js`) counts as progress. Reset buttons only appear when there is something to clear.
 
 ### 6.3 GitHub Pages Deployment
 - Include an empty `.nojekyll` file at the repository root.
