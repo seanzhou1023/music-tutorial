@@ -59,26 +59,45 @@
   /* Practice sets                                                        */
   /* ------------------------------------------------------------------ */
 
+  /*
+   * Difficulty bands: choose the LEVEL first (fixed odds per band), then a generator
+   * of that level. This keeps the same ramp whatever the number of generators per level.
+   */
+  var BANDS = [
+    { until: 0.30, odds: [[1, 1]] },                       // first 30%: basic only
+    { until: 0.65, odds: [[1, 0.3], [2, 0.7]] },            // up to 65%: mostly harder
+    { until: 1.01, odds: [[1, 0.1], [2, 0.2], [3, 0.7]] }   // last 35%: mostly advanced
+  ];
+
+  function pickLevel(p, byLevel) {
+    var band = BANDS.filter(function (b) { return p < b.until; })[0];
+    var r = Math.random(), acc = 0, lv = band.odds[band.odds.length - 1][0];
+    for (var i = 0; i < band.odds.length; i++) {
+      acc += band.odds[i][1];
+      if (r < acc) { lv = band.odds[i][0]; break; }
+    }
+    // A level without generators falls back to the nearest lower level (then any level).
+    while (lv > 1 && !byLevel[lv].length) lv--;
+    if (!byLevel[lv].length) lv = [1, 2, 3].filter(function (x) { return byLevel[x].length; })[0];
+    return lv;
+  }
+
   /** Build `count` fresh questions, getting harder as the set goes on. */
   function buildPractice(lesson, count) {
     var gens = lesson.practice || [];
+    var byLevel = { 1: [], 2: [], 3: [] };
+    gens.forEach(function (g) { byLevel[g.level || 1].push(g); });
     var out = [];
     var seen = {};
     var last = null;
     for (var i = 0; i < count; i++) {
-      var p = i / count;
-      var maxLevel = p < 0.3 ? 1 : p < 0.65 ? 2 : 3;
-      var pool = gens.filter(function (g) { return (g.level || 1) <= maxLevel && g !== last; });
-      if (!pool.length) pool = gens.slice();
-      // Questions at the current level are four times as likely, so the set really ramps up.
-      var weighted = [];
-      pool.forEach(function (g) {
-        var w = (g.level || 1) === maxLevel ? 4 : 1;
-        for (var k = 0; k < w; k++) weighted.push(g);
-      });
+      var lv = pickLevel(i / count, byLevel);
+      // Within the level, avoid the same generator twice in a row when there's a choice.
+      var pool = byLevel[lv].filter(function (g) { return g !== last; });
+      if (!pool.length) pool = byLevel[lv];
       var q = null;
       for (var tries = 0; tries < 30 && !q; tries++) {
-        var g = weighted[Math.floor(Math.random() * weighted.length)];
+        var g = pool[Math.floor(Math.random() * pool.length)];
         var cand = g.make();
         var sig = g.id + ':' + (cand.sig || '');
         if (!seen[sig] || tries === 29) { seen[sig] = true; cand.level = g.level || 1; cand.gen = g.id; q = cand; last = g; }
@@ -619,22 +638,43 @@
         card.appendChild(byLevel);
       }
 
-      // Review list: every question for the quiz; only the mistakes for (long) practice sets.
-      var shown = practice ? qs.filter(function (q) { return !st.results[q.id]; }) : qs;
-      var list = h('ul', { class: 'review-list', 'aria-label': t('quiz.yourAnswers') });
-      shown.forEach(function (q) {
-        var ok = !!st.results[q.id];
-        var txt = MT.plain(qt(lesson, q, 'prompt'));
-        if (txt.length > 90) txt = txt.slice(0, 88) + '…';
-        list.appendChild(h('li', { class: ok ? 'ok' : 'bad' },
-          h('span', { class: 'mark', 'aria-hidden': 'true' }, ok ? '✓' : '✗'),
-          h('span', { class: 'muted' }, (qs.indexOf(q) + 1) + '.'),
-          h('span', null, txt)));
-      });
-      card.appendChild(h('h4', { style: { textAlign: 'left', margin: '18px 0 0' } },
-        practice ? t('quiz.practiceReview', { n: shown.length }) : t('quiz.yourAnswers')));
-      if (practice && !shown.length) card.appendChild(h('p', { class: 'muted', style: { textAlign: 'left' } }, t('quiz.practiceNoMistakes')));
-      else card.appendChild(list);
+      // Review list: every question for the quiz. Practice shows only the mistakes by
+      // default, with a toggle to see every question (and re-read explanations of lucky guesses).
+      var showAll = !practice;
+      var listHead = h('div', { class: 'review-head' });
+      var listBox = h('div');
+      function paintReview() {
+        util.clear(listHead);
+        util.clear(listBox);
+        var wrong = qs.filter(function (q) { return !st.results[q.id]; });
+        var shown = showAll ? qs : wrong;
+        listHead.appendChild(h('h4', null, practice && !showAll ? t('quiz.practiceReview', { n: wrong.length }) : t('quiz.yourAnswers')));
+        if (practice) {
+          var toggle = h('button', { type: 'button', class: 'btn btn-ghost btn-sm review-toggle', 'aria-pressed': String(showAll) },
+            showAll ? t('quiz.showMistakes') : t('quiz.showAll'));
+          toggle.addEventListener('click', function () { showAll = !showAll; paintReview(); });
+          listHead.appendChild(h('span', { class: 'spacer' }));
+          listHead.appendChild(toggle);
+        }
+        if (!shown.length) {
+          listBox.appendChild(h('p', { class: 'muted', style: { textAlign: 'left' } }, t('quiz.practiceNoMistakes')));
+          return;
+        }
+        var list = h('ul', { class: 'review-list', 'aria-label': t('quiz.yourAnswers') });
+        shown.forEach(function (q) {
+          var ok = !!st.results[q.id];
+          var txt = MT.plain(qt(lesson, q, 'prompt'));
+          if (txt.length > 90) txt = txt.slice(0, 88) + '…';
+          list.appendChild(h('li', { class: ok ? 'ok' : 'bad' },
+            h('span', { class: 'mark', 'aria-hidden': 'true' }, ok ? '✓' : '✗'),
+            h('span', { class: 'muted' }, (qs.indexOf(q) + 1) + '.'),
+            h('span', null, txt)));
+        });
+        listBox.appendChild(list);
+      }
+      paintReview();
+      card.appendChild(listHead);
+      card.appendChild(listBox);
 
       var retry = h('button', { type: 'button', class: 'btn btn-primary' }, '↻ ' + t(practice ? 'quiz.practiceAgain' : 'quiz.retry'));
       retry.addEventListener('click', function () {

@@ -5,7 +5,8 @@
  *   1. Create lessons/ch<NN-chapter>/<NN-lesson>/ with lesson.js plus one
  *      i18n.<lang>.js per language.
  *   2. Add its entry under the corresponding chapter below (with `dir` and
- *      `pages`, and without `soon: true`).
+ *      `pages`, and without `soon: true`). Add `practice: true` when the lesson
+ *      has Extra practice generators (used before the lesson's files are loaded).
  *   3. Add its title & description to js/i18n/ui.<lang>.js under `catalog.<key>`.
  *
  * Lesson files are lazy-loaded on demand the first time the lesson is opened.
@@ -26,8 +27,8 @@
       key: 'ch1',
       accent: '#e4572e',
       lessons: [
-        { id: '1-1', code: '1.1', key: 'l1_1', dir: 'lessons/ch01-numbered-notation/01-score-anatomy/', pages: 13 },
-        { id: '1-2', code: '1.2', key: 'l1_2', dir: 'lessons/ch01-numbered-notation/02-notes-solfege/', pages: 10 },
+        { id: '1-1', code: '1.1', key: 'l1_1', dir: 'lessons/ch01-numbered-notation/01-score-anatomy/', pages: 13, practice: true },
+        { id: '1-2', code: '1.2', key: 'l1_2', dir: 'lessons/ch01-numbered-notation/02-notes-solfege/', pages: 10, practice: true },
         { id: '1-3', code: '1.3', key: 'l1_3', soon: true },
         { id: '1-4', code: '1.4', key: 'l1_4', soon: true },
         { id: '1-5', code: '1.5', key: 'l1_5', soon: true },

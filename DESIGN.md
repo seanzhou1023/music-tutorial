@@ -101,7 +101,7 @@ Use each concept's `--c-<part>` color consistently across **all five UI touchpoi
 - **Home Page:**
   - Two-column Hero (Headline + lead + primary "Start / Continue" CTA + feature badges on the left; a tilted, animated preview diagram card on the right).
   - "What is [Topic]?" concise intro card.
-  - Responsive grid of Lesson Cards (`repeat(auto-fill, minmax(260px, 1fr))`) showing lesson number badge, status pill (`Not started` / `In progress` / `Completed`), description, page count, best quiz score, and a thin progress bar. Started lessons get a `⋯` menu for resetting progress (see 7.2.1). Future lessons appear as dashed "Coming soon" cards to show the learning roadmap.
+  - Responsive grid of Lesson Cards (`repeat(auto-fill, minmax(260px, 1fr))`) showing lesson number badge, status pill (`Not started` / `In progress` / `Completed`), description, page count, best quiz score, and a thin progress bar. Started lessons get a `⋯` menu for resetting progress (see 6.3). Future lessons appear as dashed "Coming soon" cards to show the learning roadmap.
   - A "Your progress" panel at the bottom summarizes completed lessons and holds the whole-course reset.
   - 3-step "How each lesson works" strip (`Watch & listen` → `Try it yourself` → `Check with a quiz`).
 - **Lesson View:**
@@ -127,8 +127,9 @@ A well-paced beginner lesson consists of **10–14 short slides** followed by an
 | **3. Prep Bridge** *(as needed)* | Prerequisite Concept | Whenever the next concept needs background terminology (e.g., *Letter names & solfège* before *Key signature*; *X/Y coordinates* before *Slope*), teach it first with a clean side-by-side interactive comparator. |
 | **4. Core Concepts** *(1 per slide)* | Context + Interactive Sandbox | Top panel shows the main artifact **auto-zoomed** onto the target part (zoom in → hold ~2.4s → zoom out, with a manual `🔍 Zoom in / out` button). Bottom panel gives a **hands-on widget** tailored to that concept (see Section 3.1). |
 | **5. Synthesis** | Capstone Practice Game | "Label the Diagram" (or "Build It Yourself"): pick a concept chip from a bank, then tap the matching region on the diagram. Correct placements pin non-overlapping colored labels and colorize the part; wrong clicks shake the chip and name what the learner actually clicked. Confetti on completion. |
-| **6. Summary** | Color-Coded Recap | Full artifact rendered with all parts colored (`colorParts: true`), paired with a grouped bullet recap and a prominent `Take the quiz` CTA. |
+| **6. Summary** | Color-Coded Recap | Full artifact rendered with all parts colored (`colorParts: true`), paired with a grouped bullet recap, a prominent `Take the quiz` CTA and a secondary `🎯 Extra practice` button. |
 | **7. Assessment** | End-of-Lesson Quiz | 8–12 questions mixing multiple question types (see Section 5), instant feedback with explanations, animated score ring, star rating (0–3 stars), and question-by-question review list. |
+| **8. Extra Practice** | Generated Question Sets | Optional, unlimited practice for learners who want more: sets of 10 / 25 / 50 fresh questions that get harder as they go (levels 1–3), with a separate best score (see Section 5.1). |
 
 ### 3.1 Reusable Interaction Patterns Across Subjects
 
@@ -159,6 +160,7 @@ Keep the structure flat, predictable, and modular so adding lessons or languages
 ├── index.html                     # App shell, topbar, classic <script> tags
 ├── README.md                      # Quick start & contributor guide
 ├── DESIGN.md                      # This architecture & style reference
+├── tests/                         # Headless-Chrome test scripts (never loaded by the site; see Section 7)
 ├── css/
 │   └── main.css                   # Tokens, layout, components, animations, responsive rules
 ├── js/
@@ -271,7 +273,7 @@ The quiz engine is **100% subject-agnostic** and supports **7 interactive questi
 | `multi` | `{ id, type: 'multi', answers: [0, 2, 3] }` | `prompt`, `options[]`, `explain` | Multi-select checkboxes; reveals correct, wrong, and missed (dashed green) answers. |
 | `truefalse` | `{ id, type: 'truefalse', answer: false }` | `prompt`, `explain` | Uses shared `quiz.tf` labels (`True` / `False`). |
 | `hotspot` | `{ id, type: 'hotspot', diagram(), render: {}, answer: 'part' }` | `prompt`, `explain` | Renders a fresh diagram; learner taps directly on the target region. |
-| `listen` *(or `media`)* | `{ id, type: 'listen', answer: 1, play(onEnd) }` | `prompt`, `options[]`, `explain` | Big play/stop trigger (audio clip, synthesized rhythm, or short animated simulation) + choice options. |
+| `listen` / `watch` / `media` | `{ id, type: 'listen', answer: 1, play(onEnd) }` | `prompt`, `options[]`, `explain` | Big play/stop trigger plus choice options. One controller; name it after what the learner does: `listen` for audio (clips, synthesized rhythms), `watch` for a short animation (it passes `diagram(host)` and gets `play(view, onEnd)`). Music uses `listen`. |
 | `match` | `{ id, type: 'match', left: [html…] }` | `prompt`, `right[]`, `explain` | Two-column color-coded pairing; left index `i` matches right index `i` (right column is shuffled). |
 | `piano` *(domain widget)* | `{ id, type: 'piano', answer: 'C' }` or `answerMidi: [60]` | `prompt`, `explain` | Learner taps a key on an on-screen keyboard (letter names hidden until graded). Shows the pattern for adding a subject-specific "tap the widget" type: render the domain widget, store the response by a stable id (MIDI number), reveal right/wrong on the widget itself. |
 
@@ -282,9 +284,18 @@ The quiz engine is **100% subject-agnostic** and supports **7 interactive questi
 Beyond the fixed quiz, every lesson offers **Extra practice** (`#/lesson/<id>/practice`) for learners who want more:
 
 - **Fresh every time:** questions are produced by generators, so learners never memorize a fixed set. The learner picks **10** (quick warm-up), **25** (solid workout) or **50** (for advanced learners).
-- **Gets harder as you go:** each generator has a level, `1` basic, `2` harder or `3` advanced. The first ~30% of a set is basic only; then harder questions join; the last third is dominated by advanced ones (the current level is weighted ×4). Each question shows a level tag (`● Basic`, `●● Harder`, `●●● Advanced`); results show the score per level and list only the mistakes.
-- **Separate record:** `practiceBest` / `practiceLast` are saved per lesson. They never change lesson completion, and *Clear quiz score* also clears them.
-- **Entry points:** the quiz title row, the quiz results screen, the lesson's summary slide, and the practice best is shown on the home lesson card.
+- **Gets harder as you go:** each generator has a level, `1` basic, `2` harder or `3` advanced. `buildPractice` picks the **level first**, with fixed odds per band, then a random generator of that level (not the same one twice in a row when there's a choice). This gives the same ramp whatever the number of generators per level:
+
+  | Position in the set | Level odds |
+  | --- | --- |
+  | first 30% | basic only |
+  | 30–65% | 70% harder, 30% basic |
+  | last 35% | 70% advanced, 20% harder, 10% basic |
+
+  A level with no generators falls back to the next lower level. Aim for **at least 4 generators per level**, so a 50-question set doesn't keep cycling through the same few question types (the `sig` duplicate check only prevents identical questions).
+- **Level tags and results:** each question shows its level (`● Basic`, `●● Harder`, `●●● Advanced`). Results show the score per level and list only the mistakes, with a *Show all answers* toggle to re-read every explanation.
+- **Separate record:** `practiceBest` / `practiceLast` are saved per lesson. They never change lesson completion. The quiz reset (labelled *Clear quiz & practice scores* when the lesson has practice) clears them too, and its confirmation says so.
+- **Entry points:** the quiz title row, the quiz results screen, the lesson's summary slide, and the practice best is shown on the home lesson card. Mark the lesson's catalog entry with `practice: true`, so the home page knows before the lesson's files are loaded.
 
 A lesson registers generators with `MT.registerLesson({ …, practice: [...] })`:
 
@@ -303,7 +314,9 @@ A lesson registers generators with `MT.registerLesson({ …, practice: [...] })`
 - A generated question uses any quiz type. It carries its texts as `q.texts() -> { prompt, options | right, explain }`, evaluated at render time, so a language switch re-renders it in place. Store **indices/parameters**, never translated strings.
 - Optional `q.visual(el)` draws something above the options (e.g. a random score for "How many bars?").
 - Texts live in `<lesson key>.practice.*` in each language file.
-- **QA rule:** audit thousands of generated questions in every language. Check that there are no raw keys or placeholders, that options are unique and the answer index is valid, and that hotspot targets exist. Independently re-check the facts behind the answers (e.g. pitch classes of key-signature answers, half-step counts, bars actually drawn).
+- **Hand-written questions** (facts that can't be generated) aren't supported yet. If you add them, treat the whole fixed bank as **one generator per level** that picks from the bank. One generator per fixed question would crowd out the generated questions.
+- **Big banks:** if a lesson's practice texts grow past roughly 20–30 KB, load them (and the generators) only when the practice route opens, instead of with the lesson. Not needed at today's sizes.
+- **QA rule:** audit thousands of generated questions in every language. Check that there are no raw keys or placeholders, that options are unique and the answer index is valid, and that hotspot targets exist. Independently re-check the facts behind the answers (e.g. pitch classes of key-signature answers, half-step counts, bars actually drawn), and that levels stay inside their bands. `tests/practice-test.mjs` does all of this (see Section 7).
 
 **Key Quiz Rules:**
 1. **Language-Independent State:** Store user responses by **canonical option index** (or DOM element index for hotspots), never by translated text string. Switching language mid-quiz immediately re-renders the current question and feedback in the new language with all selections preserved.
@@ -320,38 +333,42 @@ Use hash URLs so deep links and browser Back/Forward work on GitHub Pages withou
 - `#/lesson/:id` — Resumes Lesson `:id` (e.g., `1-1`) at the last visited slide
 - `#/lesson/:id/:slide` — Opens Lesson `:id` at 1-based slide `:slide`
 - `#/lesson/:id/quiz` — Opens Lesson `:id` quiz
+- `#/lesson/:id/practice` — Opens Lesson `:id` Extra practice (choose 10 / 25 / 50, or resume an unfinished set)
+- Legacy ids still work: `#/lesson/1/…` is mapped to `1-1` by `normalizeLessonId`.
 
 ### 6.2 `localStorage` Schema
 All keys are namespaced under a short project prefix (e.g., `mt.` for Music Tutorial, `math.` for Math Tutorial, `geo.` for Geography Tutorial):
 - `<prefix>.lang` — Active language code (`"en"`, `"zh"`, …)
 - `<prefix>.muted` — Boolean sound-effects mute flag
-- `<prefix>.progress` — Map keyed by lesson ID:
+- `<prefix>.progress` — Map keyed by lesson ID (`"<chapter>-<lesson>"`):
   ```json
   {
-    "1": {
+    "1-1": {
       "slide": 4,
       "max": 8,
       "quizBest": 92,
       "quizLast": 92,
-      "completed": true
+      "completed": true,
+      "practiceBest": 88,
+      "practiceLast": 80
     }
   }
   ```
-  `completed` becomes `true` when the learner achieves `>= 60%` on the lesson's quiz.
+  `completed` becomes `true` when the learner achieves `>= 60%` on the lesson's **quiz**; Extra practice never changes it. Progress saved under the old single-chapter key `"1"` is migrated to `"1-1"` automatically.
 
-### 7.2.1 Resetting Progress
-Learners can clear progress at four levels. Every reset asks for confirmation first (`W.confirm`: focus starts on **Cancel**; Esc and the backdrop also cancel), then re-renders the home page and shows a toast.
+### 6.3 Resetting Progress
+Learners can clear progress at four levels. Every reset asks for confirmation first (`W.confirm`: focus starts on **Cancel**; Esc and the backdrop also cancel), then re-renders the page and shows a toast.
 
 | Level | Where | What is cleared |
 | --- | --- | --- |
-| **Lesson** | `⋯` menu on a started lesson card, next to the page counter on every lesson page, or next to the quiz title → *Restart lesson* | Page progress + quiz score + unfinished quiz attempt |
-| **Quiz** | Same `⋯` menu → *Clear quiz score* (only when a quiz was taken or started) | `quizBest`, `quizLast`, `completed` + unfinished attempt; page progress kept. On the quiz page, the quiz restarts at question 1 |
+| **Lesson** | `⋯` menu on a started lesson card, next to the page counter on every lesson page, or next to the quiz title → *Restart lesson* | Page progress + quiz and practice scores + unfinished quiz and practice sets |
+| **Quiz** | Same `⋯` menu → *Clear quiz score*, labelled *Clear quiz & practice scores* when the lesson has Extra practice. Always listed; greyed out with "No quiz score yet" / "No scores yet" when there's nothing to clear | `quizBest`, `quizLast`, `completed`, `practiceBest`, `practiceLast` + unfinished quiz and practice sets; page progress kept. The confirmation says practice scores are cleared too. On the quiz page, the quiz restarts at question 1 |
 | **Chapter** | *↺ Reset chapter* in the chapter header | Everything for every lesson in the chapter |
 | **Course** | *Your progress* panel at the bottom of the home page → *Reset all progress* | All lesson progress; language and sound settings are kept |
 
-API: `MT.progress.clear(ids | null, 'all' | 'quiz')`, `MT.progress.has(id, 'any' | 'quiz')`, and the shared UI helpers `MT.W.Reset.{lesson, quiz, chapter, course, menu}` (confirmation + toast built in). An unfinished quiz attempt (kept in memory by `quiz.js`) counts as progress. Reset buttons only appear when there is something to clear.
+API: `MT.progress.clear(ids | null, 'all' | 'quiz')` (`'quiz'` also covers practice) and `MT.progress.has(id, 'any' | 'quiz')`. The shared UI helpers are `MT.W.Reset.{lesson, quiz, chapter, course, menu}` (confirmation + toast built in). An unfinished quiz attempt or practice set (kept in memory by `quiz.js`) counts as progress. The lesson-level menu and the chapter/course buttons only appear when there is something to clear.
 
-### 6.3 GitHub Pages Deployment
+### 6.4 GitHub Pages Deployment
 - Include an empty `.nojekyll` file at the repository root.
 - Use **relative paths only** (`css/main.css`, `js/app.js`, `lessons/01-.../`) — never leading `/` — so the site works cleanly under project subpaths like `https://<user>.github.io/<repo>/`.
 - Configure GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `/ (root)`**.
@@ -372,6 +389,9 @@ Before declaring a tutorial or lesson complete, agents **must** run an automated
    - Zoomed SVGs stay clipped inside their card (`overflow: hidden`).
    - Match-quiz buttons hide single-choice letter badges (`::before`).
    - Mobile scores/diagrams remain legible and tappable without overlapping the fixed bottom nav bar.
+6. **Extra Practice Audit:** generate thousands of practice questions per lesson in every language, re-check the facts behind the answers independently, check that the difficulty bands hold, and play full sets through the UI (Section 5.1).
+
+**The test suite lives in `tests/`** (never loaded by the site; Node 22+ and Chrome only, no npm packages). `practice-test.mjs` covers the practice audit and full sets, `lesson-test.mjs` covers every slide and the quiz of a lesson (desktop or mobile), and `reset-test.mjs` covers progress resets. See `tests/README.md` for how to run them. Extend these scripts when you add a lesson, instead of writing new ones from scratch.
 
 ---
 
@@ -394,7 +414,9 @@ Requirements:
 2. Include prerequisite bridge slide(s) wherever a beginner would need background vocabulary first.
 3. Include a Guided Tour slide with Auto/Stop + Prev step / Next step buttons (disabled while auto-tour runs).
 4. Include an interactive sandbox on every slide, a capstone "Label the Diagram" practice slide,
-   and an end-of-lesson quiz using at least 5 of the 6 quiz question types.
-5. Verify in headless Chrome across EN, ZH, and mobile viewports with zero console errors,
-   and visually inspect screenshots before finishing.
+   and an end-of-lesson quiz using at least 5 of the 7 quiz question types.
+5. Provide Extra practice generators for every lesson (levels 1–3, at least 4 generators per level)
+   and audit thousands of generated questions per language as described in Section 5.1.
+6. Verify in headless Chrome across EN, ZH, and mobile viewports with zero console errors
+   (start from the scripts in tests/), and visually inspect screenshots before finishing.
 ```
