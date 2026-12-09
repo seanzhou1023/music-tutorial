@@ -143,7 +143,8 @@
         h('p', null, desc),
         h('div', { class: 'meta' },
           h('span', null, t('home.pages', { n: c.pages })),
-          p.quizBest !== undefined ? h('span', null, '· ⭐ ' + t('home.best', { n: p.quizBest })) : null),
+          p.quizBest !== undefined ? h('span', null, '· ⭐ ' + t('home.best', { n: p.quizBest })) : null,
+          p.practiceBest !== undefined ? h('span', null, '· 🎯 ' + t('home.practiceBest', { n: p.practiceBest })) : null),
         h('div', { class: 'progress' }, h('i', { style: { width: pct + '%' } })));
       var menu = MT.W.Reset.menu(c, { onLesson: render, onQuiz: render });
       if (!menu) return card;

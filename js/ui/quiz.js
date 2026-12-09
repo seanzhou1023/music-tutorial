@@ -1,13 +1,20 @@
 /*
- * quiz.js — end-of-lesson quiz engine.
+ * quiz.js — end-of-lesson quiz engine, plus the "extra practice" mode.
  *
- * Question types (defined in a lesson's `quiz` array; texts in <key>.quiz.<id>.*):
+ * Question types (a lesson's `quiz` array; texts in <key>.quiz.<id>.*):
  *   choice     { answer: index into options }               texts: prompt, options[], explain
  *   truefalse  { answer: true | false }                      texts: prompt, explain
  *   multi      { answers: [indices] }                        texts: prompt, options[], explain
  *   listen     { answer, play(onEnd) -> handle }             texts: prompt, options[], explain
- *   hotspot    { score() -> score, render: {...}, answer: 'part' | ['parts'] }   texts: prompt, explain
+ *   hotspot    { score() -> score, render: {...}, answer: 'part' | ['parts'] | answerNotes: [i] }
+ *   piano      { answer: 'C' | answerMidi: [60] }            texts: prompt, explain
  *   match      { left: [html…] } (left[i] pairs with right[i]) texts: prompt, right[], explain
+ *
+ * Extra practice (#/lesson/<id>/practice): questions come from the lesson's
+ * `practice` generators ({ id, level: 1|2|3, make() -> question }). A generated
+ * question carries its own texts as q.texts() -> { prompt, options, right, explain },
+ * evaluated at render time, so switching language re-renders it in place.
+ * Sets get harder as they go: basic first, then harder, then advanced.
  *
  * Responses are stored by index (language-independent), so switching
  * language mid-quiz keeps the learner's answers.
@@ -23,15 +30,21 @@
   var sessions = {};
   var PAIR_COLORS = ['#2f80ed', '#e4572e', '#1e9e5a', '#8e5cd9', '#ef8a17', '#d6457a'];
   var TYPE_ICON = { choice: '◉', multi: '☑', truefalse: '⚖️', hotspot: '👆', listen: '🎧', match: '🔗', piano: '🎹' };
+  var PRACTICE_SIZES = [10, 25, 50];
 
   function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
 
-  function newState(lesson) {
-    var st = { idx: 0, phase: 'answer', responses: {}, results: {}, orders: {}, score: null };
-    lesson.quiz.forEach(function (q) {
-      var base = lesson.key + '.quiz.' + q.id;
+  /** Text of a question: generated questions carry their own, others come from the dictionary. */
+  function qt(lesson, q, field) {
+    if (q.texts) return q.texts()[field];
+    return t(lesson.key + '.quiz.' + q.id + '.' + field);
+  }
+
+  function newState(lesson, questions) {
+    var st = { idx: 0, phase: 'answer', responses: {}, results: {}, orders: {}, score: null, questions: questions || lesson.quiz };
+    st.questions.forEach(function (q) {
       if (q.type === 'choice' || q.type === 'multi' || q.type === 'listen') {
-        var n = (t(base + '.options') || []).length;
+        var n = (qt(lesson, q, 'options') || []).length;
         st.orders[q.id] = q.shuffle === false ? range(n) : util.shuffle(range(n));
       } else if (q.type === 'match') {
         var m = q.left.length, o;
@@ -41,6 +54,69 @@
     });
     return st;
   }
+
+  /* ------------------------------------------------------------------ */
+  /* Practice sets                                                        */
+  /* ------------------------------------------------------------------ */
+
+  /** Build `count` fresh questions, getting harder as the set goes on. */
+  function buildPractice(lesson, count) {
+    var gens = lesson.practice || [];
+    var out = [];
+    var seen = {};
+    var last = null;
+    for (var i = 0; i < count; i++) {
+      var p = i / count;
+      var maxLevel = p < 0.3 ? 1 : p < 0.65 ? 2 : 3;
+      var pool = gens.filter(function (g) { return (g.level || 1) <= maxLevel && g !== last; });
+      if (!pool.length) pool = gens.slice();
+      // Questions at the current level are four times as likely, so the set really ramps up.
+      var weighted = [];
+      pool.forEach(function (g) {
+        var w = (g.level || 1) === maxLevel ? 4 : 1;
+        for (var k = 0; k < w; k++) weighted.push(g);
+      });
+      var q = null;
+      for (var tries = 0; tries < 30 && !q; tries++) {
+        var g = weighted[Math.floor(Math.random() * weighted.length)];
+        var cand = g.make();
+        var sig = g.id + ':' + (cand.sig || '');
+        if (!seen[sig] || tries === 29) { seen[sig] = true; cand.level = g.level || 1; cand.gen = g.id; q = cand; last = g; }
+      }
+      q.id = 'p' + i;
+      out.push(q);
+    }
+    return out;
+  }
+
+  /* Small helpers lessons use to write generators. */
+  var P = {
+    pick: function (arr) { return arr[Math.floor(Math.random() * arr.length)]; },
+    int: function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); },
+    sample: function (arr, n) { return util.shuffle(arr).slice(0, n); },
+    fmt: function (str, params) {
+      return String(str).replace(/\{\{(\w+)\}\}/g, function (m, k) { return params[k] !== undefined ? params[k] : m; });
+    },
+    /**
+     * Choice-style question: the first option is correct (the engine shuffles the display order).
+     * o: { correct, others: [...], n (total options, default 4), label(id) -> text, prompt() , explain(), sig,
+     *      type: 'choice' | 'listen', play, keepOrder }
+     */
+    choice: function (o) {
+      var n = o.n || 4;
+      var others = o.others.filter(function (x) { return x !== o.correct; });
+      var ids = [o.correct].concat(P.sample(others, n - 1));
+      if (o.keepOrder) ids.sort(o.keepOrder === true ? undefined : o.keepOrder);
+      return {
+        type: o.type || 'choice', answer: ids.indexOf(o.correct), shuffle: o.keepOrder ? false : undefined,
+        play: o.play, sig: o.sig,
+        texts: function () { return { prompt: o.prompt(), options: ids.map(o.label), explain: o.explain() }; }
+      };
+    },
+    truefalse: function (o) {
+      return { type: 'truefalse', answer: o.answer, sig: o.sig, texts: function () { return { prompt: o.prompt(), explain: o.explain() }; } };
+    }
+  };
 
   /* ------------------------------------------------------------------ */
   /* Question type controllers                                            */
@@ -84,7 +160,7 @@
 
   var TYPES = {
     choice: function (c) {
-      return single(c, t(c.base + '.options'), c.st.orders[c.q.id], c.q.answer);
+      return single(c, c.txt('options'), c.st.orders[c.q.id], c.q.answer);
     },
 
     truefalse: function (c) {
@@ -109,13 +185,13 @@
       box.appendChild(btn);
       box.appendChild(h('div', { class: 'muted small' }, t('quiz.listenHint')));
       c.body.appendChild(box);
-      var ctl = single(c, t(c.base + '.options'), c.st.orders[c.q.id], c.q.answer);
+      var ctl = single(c, c.txt('options'), c.st.orders[c.q.id], c.q.answer);
       ctl.destroy = function () { if (handle) handle.stop(); };
       return ctl;
     },
 
     multi: function (c) {
-      var labels = t(c.base + '.options');
+      var labels = c.txt('options');
       var order = c.st.orders[c.q.id];
       var answers = c.q.answers;
       var sel = c.st.responses[c.q.id] || (c.st.responses[c.q.id] = []);
@@ -244,7 +320,7 @@
 
     match: function (c) {
       c.hint.textContent = t('quiz.matchHint');
-      var rights = t(c.base + '.right');
+      var rights = c.txt('right');
       var order = c.st.orders[c.q.id];
       var resp = c.st.responses[c.q.id] || (c.st.responses[c.q.id] = { pairs: {} });
       var selLeft = null;
@@ -326,29 +402,45 @@
   /* View                                                                 */
   /* ------------------------------------------------------------------ */
 
-  function mount(main, lesson) {
-    var st = sessions[lesson.id];
-    if (!st || st.phase === 'done') st = sessions[lesson.id] = newState(lesson);
-    var root = h('div', { class: 'quiz' });
+  /**
+   * opts.mode: 'quiz' (default) | 'practice'
+   */
+  function mount(main, lesson, opts) {
+    var practice = !!(opts && opts.mode === 'practice');
+    var key = String(lesson.id) + (practice ? ':practice' : '');
+    var st = sessions[key];
+    if (!st || st.phase === 'done') {
+      st = practice ? null : (sessions[key] = newState(lesson));
+      if (practice) delete sessions[key];
+    }
+    var root = h('div', { class: 'quiz' + (practice ? ' practice' : '') });
     main.appendChild(root);
     var cleanup = null;
 
-    /** Quiz title with the "⋯" progress menu (clear quiz score / restart lesson). */
+    function startPractice(size) {
+      st = sessions[key] = newState(lesson, buildPractice(lesson, size));
+      st.size = size;
+      render(true);
+      window.scrollTo({ top: 0 });
+    }
+
+    /** Title with the "⋯" progress menu and (in the quiz) a link to extra practice. */
     function titleRow() {
-      var row = h('div', { class: 'quiz-title-row' },
-        h('h2', { class: 'section-title' }, t('quiz.title', { n: lesson.code || lesson.id })));
+      var title = practice ? t('quiz.practiceTitle', { n: lesson.code || lesson.id }) : t('quiz.title', { n: lesson.code || lesson.id });
+      var row = h('div', { class: 'quiz-title-row' }, h('h2', { class: 'section-title' }, title));
+      row.appendChild(h('span', { class: 'spacer' }));
+      if (!practice && lesson.practice && lesson.practice.length) {
+        row.appendChild(h('a', { class: 'btn btn-sm practice-link', href: '#/lesson/' + lesson.id + '/practice' }, '🎯 ' + t('quiz.practiceLink')));
+      }
       var menu = MT.W.Reset.menu(lesson, {
         onQuiz: function () {
-          st = sessions[lesson.id] = newState(lesson);
+          st = practice ? null : (sessions[key] = newState(lesson));
           render(true);
           window.scrollTo({ top: 0 });
         },
         onLesson: function () { location.hash = '#/lesson/' + lesson.id + '/1'; }
       });
-      if (menu) {
-        row.appendChild(h('span', { class: 'spacer' }));
-        row.appendChild(menu);
-      }
+      if (menu) row.appendChild(menu);
       return row;
     }
 
@@ -356,24 +448,52 @@
       if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
       MT.audio.stop();
       util.clear(root);
-      if (st.phase === 'done') renderResults(animate);
+      if (!st) renderSetup(animate);
+      else if (st.phase === 'done') renderResults(animate);
       else renderQuestion(animate);
     }
 
+    /* ---------- practice: choose a length ---------- */
+    function renderSetup(animate) {
+      root.appendChild(titleRow());
+      var prog = MT.progress.get(lesson.id);
+      var card = h('div', { class: 'quiz-card practice-setup' + (animate ? ' enter' : '') });
+      card.appendChild(h('div', { class: 'big-emoji', 'aria-hidden': 'true' }, '🎯'));
+      card.appendChild(h('h3', null, t('quiz.practiceSetupTitle')));
+      card.appendChild(h('div', { class: 'rich', html: util.rich(t('quiz.practiceSetupBody')) }));
+      card.appendChild(h('div', { class: 'level-legend' },
+        [1, 2, 3].map(function (lv) { return h('span', { class: 'q-level lv' + lv }, levelDots(lv) + ' ' + t('quiz.level' + lv)); })));
+      var sizes = h('div', { class: 'practice-sizes' });
+      PRACTICE_SIZES.forEach(function (n) {
+        var b = h('button', { type: 'button', class: 'size-btn' + (n === 50 ? ' adv' : ''), 'data-size': n },
+          h('b', null, String(n)),
+          h('span', null, t('quiz.practiceSize' + n)));
+        b.addEventListener('click', function () { startPractice(n); });
+        sizes.appendChild(b);
+      });
+      card.appendChild(sizes);
+      if (prog.practiceBest !== undefined) card.appendChild(h('p', { class: 'muted small' }, t('quiz.practiceBest', { n: prog.practiceBest })));
+      root.appendChild(card);
+    }
+
+    function levelDots(lv) { return lv === 1 ? '●' : lv === 2 ? '●●' : '●●●'; }
+
     function renderQuestion(animate) {
-      var qs = lesson.quiz;
+      var qs = st.questions;
       var q = qs[st.idx];
-      var base = lesson.key + '.quiz.' + q.id;
+      var txt = function (field) { return qt(lesson, q, field); };
 
       root.appendChild(titleRow());
-      if (st.idx === 0 && st.phase === 'answer') root.appendChild(h('p', { class: 'muted' }, t('quiz.intro', { total: qs.length })));
+      if (st.idx === 0 && st.phase === 'answer') root.appendChild(h('p', { class: 'muted' }, t(practice ? 'quiz.practiceIntro' : 'quiz.intro', { total: qs.length })));
       root.appendChild(h('div', { class: 'quiz-head' },
         h('div', { class: 'progress' }, h('i', { style: { width: (st.idx / qs.length * 100) + '%' } })),
         h('div', { class: 'count muted small' }, t('quiz.progress', { n: st.idx + 1, total: qs.length }))));
 
       var card = h('div', { class: 'quiz-card' + (animate ? ' enter' : '') });
-      card.appendChild(h('div', { class: 'q-type' }, (TYPE_ICON[q.type] || '') + ' ' + t('quiz.types.' + q.type)));
-      card.appendChild(h('div', { class: 'q-prompt rich', html: util.rich(t(base + '.prompt')) }));
+      var top = h('div', { class: 'q-top' }, h('div', { class: 'q-type' }, (TYPE_ICON[q.type] || '') + ' ' + t('quiz.types.' + q.type)));
+      if (practice && q.level) top.appendChild(h('span', { class: 'q-level lv' + q.level, title: t('quiz.level' + q.level) }, levelDots(q.level) + ' ' + t('quiz.level' + q.level)));
+      card.appendChild(top);
+      card.appendChild(h('div', { class: 'q-prompt rich', html: util.rich(txt('prompt')) }));
       var body = h('div', { class: 'q-body' });
       var fbBox = h('div', { 'aria-live': 'polite' });
       var hint = h('span', { class: 'muted small spacer' });
@@ -383,8 +503,11 @@
       card.appendChild(h('div', { class: 'q-actions' }, hint, btn));
       root.appendChild(card);
 
-      var ctl = TYPES[q.type]({
-        body: body, q: q, base: base, st: st, lesson: lesson, hint: hint,
+      var ctl;
+      // Generated questions may draw something (e.g. a score) above the answer options.
+      if (q.visual) { var vis = h('div', { class: 'q-visual' }); body.appendChild(vis); q.visual(vis); }
+      ctl = TYPES[q.type]({
+        body: body, q: q, st: st, lesson: lesson, hint: hint, txt: txt,
         changed: paintBtn,
         locked: function () { return st.phase !== 'answer'; }
       });
@@ -406,7 +529,7 @@
           h('div', { class: 'big', 'aria-hidden': 'true' }, ok ? '✅' : '💡'),
           h('div', null,
             h('div', { class: 'title' }, ok ? t('quiz.correct') : t('quiz.incorrect')),
-            h('div', { class: 'rich', html: util.rich(t(base + '.explain')) }))));
+            h('div', { class: 'rich', html: util.rich(txt('explain')) }))));
       }
       btn.addEventListener('click', function () {
         if (st.phase === 'answer') {
@@ -434,25 +557,31 @@
     }
 
     function finish() {
-      var qs = lesson.quiz;
+      var qs = st.questions;
       var n = qs.filter(function (q) { return st.results[q.id]; }).length;
       var pct = Math.round(n / qs.length * 100);
       var prev = MT.progress.get(lesson.id);
+      var bestKey = practice ? 'practiceBest' : 'quizBest';
       st.score = {
         n: n, total: qs.length, pct: pct,
-        newBest: prev.quizBest !== undefined && pct > prev.quizBest,
-        best: Math.max(prev.quizBest || 0, pct),
+        newBest: prev[bestKey] !== undefined && pct > prev[bestKey],
+        best: Math.max(prev[bestKey] || 0, pct),
         celebrated: false
       };
-      MT.progress.save(lesson.id, {
-        quizBest: st.score.best, quizLast: pct,
-        completed: !!prev.completed || pct >= 60
-      });
+      if (practice) {
+        // Practice never changes whether the lesson counts as completed.
+        MT.progress.save(lesson.id, { practiceBest: st.score.best, practiceLast: pct });
+      } else {
+        MT.progress.save(lesson.id, {
+          quizBest: st.score.best, quizLast: pct,
+          completed: !!prev.completed || pct >= 60
+        });
+      }
     }
 
     function renderResults(animate) {
       var sc = st.score;
-      var qs = lesson.quiz;
+      var qs = st.questions;
       root.appendChild(titleRow());
       var card = h('div', { class: 'quiz-card results' + (animate ? ' enter' : '') });
 
@@ -474,26 +603,43 @@
       card.appendChild(h('h3', { style: { margin: '0 0 4px', fontSize: '24px' } }, t('quiz.resultsTitle')));
       card.appendChild(ring);
       card.appendChild(starEl);
-      card.appendChild(h('p', { style: { fontSize: '17px', margin: '4px 0' } }, t('quiz.msg.' + tier)));
+      card.appendChild(h('p', { style: { fontSize: '17px', margin: '4px 0' } }, t((practice ? 'quiz.practiceMsg.' : 'quiz.msg.') + tier)));
       card.appendChild(h('p', { class: 'muted small' },
         sc.newBest ? '🏆 ' + t('quiz.newBest') : t('quiz.best', { n: sc.best })));
 
+      // Practice: score by difficulty level.
+      if (practice) {
+        var byLevel = h('div', { class: 'level-legend results-levels' });
+        [1, 2, 3].forEach(function (lv) {
+          var inLv = qs.filter(function (q) { return q.level === lv; });
+          if (!inLv.length) return;
+          var ok = inLv.filter(function (q) { return st.results[q.id]; }).length;
+          byLevel.appendChild(h('span', { class: 'q-level lv' + lv }, levelDots(lv) + ' ' + t('quiz.level' + lv) + '  ' + ok + ' / ' + inLv.length));
+        });
+        card.appendChild(byLevel);
+      }
+
+      // Review list: every question for the quiz; only the mistakes for (long) practice sets.
+      var shown = practice ? qs.filter(function (q) { return !st.results[q.id]; }) : qs;
       var list = h('ul', { class: 'review-list', 'aria-label': t('quiz.yourAnswers') });
-      qs.forEach(function (q, idx) {
+      shown.forEach(function (q) {
         var ok = !!st.results[q.id];
-        var txt = MT.plain(t(lesson.key + '.quiz.' + q.id + '.prompt'));
+        var txt = MT.plain(qt(lesson, q, 'prompt'));
         if (txt.length > 90) txt = txt.slice(0, 88) + '…';
         list.appendChild(h('li', { class: ok ? 'ok' : 'bad' },
           h('span', { class: 'mark', 'aria-hidden': 'true' }, ok ? '✓' : '✗'),
-          h('span', { class: 'muted' }, (idx + 1) + '.'),
+          h('span', { class: 'muted' }, (qs.indexOf(q) + 1) + '.'),
           h('span', null, txt)));
       });
-      card.appendChild(h('h4', { style: { textAlign: 'left', margin: '18px 0 0' } }, t('quiz.yourAnswers')));
-      card.appendChild(list);
+      card.appendChild(h('h4', { style: { textAlign: 'left', margin: '18px 0 0' } },
+        practice ? t('quiz.practiceReview', { n: shown.length }) : t('quiz.yourAnswers')));
+      if (practice && !shown.length) card.appendChild(h('p', { class: 'muted', style: { textAlign: 'left' } }, t('quiz.practiceNoMistakes')));
+      else card.appendChild(list);
 
-      var retry = h('button', { type: 'button', class: 'btn btn-primary' }, '↻ ' + t('quiz.retry'));
+      var retry = h('button', { type: 'button', class: 'btn btn-primary' }, '↻ ' + t(practice ? 'quiz.practiceAgain' : 'quiz.retry'));
       retry.addEventListener('click', function () {
-        st = sessions[lesson.id] = newState(lesson);
+        if (practice) { startPractice(st.size || qs.length); return; }
+        st = sessions[key] = newState(lesson);
         render(true);
         window.scrollTo({ top: 0 });
       });
@@ -506,15 +652,20 @@
           if (!MT.catalog[ni].soon) { next = MT.catalog[ni]; break; }
         }
       }
-      if (next) {
-        retry.className = 'btn';
+      if (next) retry.className = 'btn';
+      var row = h('div', { class: 'row center' },
+        next ? h('a', { class: 'btn btn-primary', href: '#/lesson/' + next.id + '/1' }, t('quiz.nextLesson', { code: next.code }) + ' →') : null,
+        retry);
+      if (practice) {
+        var change = h('button', { type: 'button', class: 'btn' }, t('quiz.practiceChange'));
+        change.addEventListener('click', function () { st = null; delete sessions[key]; render(true); });
+        row.appendChild(change);
+      } else if (lesson.practice && lesson.practice.length) {
+        row.appendChild(h('a', { class: 'btn', href: '#/lesson/' + lesson.id + '/practice' }, '🎯 ' + t('quiz.practiceLink')));
       }
-      card.appendChild(h('div', { class: 'row center' },
-        next ? h('a', { class: 'btn btn-primary', href: '#/lesson/' + next.id + '/1' },
-          t('quiz.nextLesson', { code: next.code }) + ' →') : null,
-        retry,
-        h('a', { class: 'btn', href: '#/lesson/' + lesson.id + '/1' }, '📖 ' + t('quiz.review')),
-        h('a', { class: 'btn btn-ghost', href: '#/' }, t('quiz.home'))));
+      row.appendChild(h('a', { class: 'btn', href: '#/lesson/' + lesson.id + '/1' }, '📖 ' + t('quiz.review')));
+      row.appendChild(h('a', { class: 'btn btn-ghost', href: '#/' }, t('quiz.home')));
+      card.appendChild(row);
       root.appendChild(card);
 
       if (animate && !sc.celebrated) {
@@ -536,17 +687,24 @@
     };
   }
 
+  MT.Practice = P;
   MT.QuizView = {
     mount: mount,
-    /** Forget an in-progress attempt (id), or every attempt (null). */
+    buildPractice: buildPractice,
+    /** For automated tests: the current attempt ('quiz' | 'practice'). */
+    inspect: function (id, mode) { return sessions[String(id) + (mode === 'practice' ? ':practice' : '')] || null; },
+    /** Forget in-progress attempts (quiz and practice) for a lesson (id), or every attempt (null). */
     resetSession: function (id) {
-      if (id === null || id === undefined) sessions = {};
-      else delete sessions[String(id)];
+      if (id === null || id === undefined) { sessions = {}; return; }
+      delete sessions[String(id)];
+      delete sessions[String(id) + ':practice'];
     },
-    /** Is there an unfinished attempt with at least one answer? */
+    /** Is there an unfinished attempt (quiz or practice) with at least one answer? */
     hasSession: function (id) {
-      var s = sessions[String(id)];
-      return !!s && s.phase !== 'done' && (s.idx > 0 || Object.keys(s.responses).length > 0);
+      return [String(id), String(id) + ':practice'].some(function (k) {
+        var s = sessions[k];
+        return !!s && s.phase !== 'done' && (s.idx > 0 || Object.keys(s.responses).length > 0);
+      });
     }
   };
 })();

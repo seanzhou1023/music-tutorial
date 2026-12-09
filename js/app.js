@@ -6,6 +6,7 @@
  *          #/lesson/1-1         chapter 1, lesson 1 (resumes where you left off)
  *          #/lesson/1-1/3       chapter 1, lesson 1, page 3
  *          #/lesson/1-1/quiz    chapter 1, lesson 1 quiz
+ *          #/lesson/1-1/practice  extra practice (generated questions)
  *          (#/lesson/1/... still works via legacy alias -> 1-1)
  */
 (function () {
@@ -30,6 +31,7 @@
     if (parts[0] === 'lesson' && parts[1]) {
       var id = MT.normalizeLessonId(parts[1]);
       if (parts[2] === 'quiz') return { name: 'quiz', id: id };
+      if (parts[2] === 'practice') return { name: 'practice', id: id };
       return { name: 'lesson', id: id, slide: parts[2] ? Math.max(0, parseInt(parts[2], 10) - 1 || 0) : null };
     }
     return { name: 'notfound' };
@@ -86,7 +88,7 @@
       current = { type: 'home', view: MT.HomeView.mount(main) };
       return;
     }
-    if (r.name === 'lesson' || r.name === 'quiz') {
+    if (r.name === 'lesson' || r.name === 'quiz' || r.name === 'practice') {
       main.appendChild(h('div', { class: 'boot-msg' }, t('ui.loading')));
       loadLesson(r.id).then(function (lesson) {
         if (my !== token) return;
@@ -96,7 +98,7 @@
           if (start === null) start = MT.progress.get(r.id).slide || 0;
           current = { type: 'lesson', id: r.id, view: MT.LessonView.mount(main, lesson, start) };
         } else {
-          current = { type: 'quiz', id: r.id, view: MT.QuizView.mount(main, lesson) };
+          current = { type: r.name, id: r.id, view: MT.QuizView.mount(main, lesson, { mode: r.name }) };
         }
         main.focus({ preventScroll: true });
       }).catch(function (e) {
@@ -126,9 +128,9 @@
       crumbs.appendChild(h('a', { href: '#/lesson/' + r.id + '/1' },
         entry.code + ' ' + t('catalog.' + entry.key + '.title')));
     }
-    if (r.name === 'quiz') {
+    if (r.name === 'quiz' || r.name === 'practice') {
       crumbs.appendChild(h('span', { class: 'sep', 'aria-hidden': 'true' }, '›'));
-      crumbs.appendChild(h('span', null, t('ui.quiz')));
+      crumbs.appendChild(h('span', null, r.name === 'practice' ? t('quiz.practiceLink') : t('ui.quiz')));
     }
   }
 

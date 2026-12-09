@@ -277,6 +277,34 @@ The quiz engine is **100% subject-agnostic** and supports **7 interactive questi
 
 `hotspot` also accepts `answerNotes: [i]` to target one specific element (e.g., "tap the note sung *la*") instead of a whole part type.
 
+### 5.1 Extra Practice (generated question sets)
+
+Beyond the fixed quiz, every lesson offers **Extra practice** (`#/lesson/<id>/practice`) for learners who want more:
+
+- **Fresh every time:** questions are produced by generators, so learners never memorize a fixed set. The learner picks **10** (quick warm-up), **25** (solid workout) or **50** (for advanced learners).
+- **Gets harder as you go:** each generator has a level, `1` basic, `2` harder or `3` advanced. The first ~30% of a set is basic only; then harder questions join; the last third is dominated by advanced ones (the current level is weighted ×4). Each question shows a level tag (`● Basic`, `●● Harder`, `●●● Advanced`); results show the score per level and list only the mistakes.
+- **Separate record:** `practiceBest` / `practiceLast` are saved per lesson. They never change lesson completion, and *Clear quiz score* also clears them.
+- **Entry points:** the quiz title row, the quiz results screen, the lesson's summary slide, and the practice best is shown on the home lesson card.
+
+A lesson registers generators with `MT.registerLesson({ …, practice: [...] })`:
+
+```js
+{ id: 'keyMap', level: 3, make: function () {
+    var key = P.pick(KEYS), d = P.int(2, 7), sc = majorScale(key);
+    return P.choice({                      // MT.Practice helpers: pick, int, sample, fmt, choice, truefalse
+      correct: sc[d - 1], others: sc, sig: key + d,          // sig: avoids duplicates within a set
+      label: function (x) { return x; },
+      prompt: function () { return pk('keyMap', { key: key, deg: d }); },   // texts resolved at render time
+      explain: function () { return pk('keyMapExplain', { /* … */ }); }
+    });
+} }
+```
+
+- A generated question uses any quiz type. It carries its texts as `q.texts() -> { prompt, options | right, explain }`, evaluated at render time, so a language switch re-renders it in place. Store **indices/parameters**, never translated strings.
+- Optional `q.visual(el)` draws something above the options (e.g. a random score for "How many bars?").
+- Texts live in `<lesson key>.practice.*` in each language file.
+- **QA rule:** audit thousands of generated questions in every language. Check that there are no raw keys or placeholders, that options are unique and the answer index is valid, and that hotspot targets exist. Independently re-check the facts behind the answers (e.g. pitch classes of key-signature answers, half-step counts, bars actually drawn).
+
 **Key Quiz Rules:**
 1. **Language-Independent State:** Store user responses by **canonical option index** (or DOM element index for hotspots), never by translated text string. Switching language mid-quiz immediately re-renders the current question and feedback in the new language with all selections preserved.
 2. **Instant Pedagogical Feedback:** Every question requires clicking **Check**, immediately grades with subtle SFX (`correct` / `wrong`), displays a green or red explanation box (hiding the instruction hint once graded), and advances via **Next question**.

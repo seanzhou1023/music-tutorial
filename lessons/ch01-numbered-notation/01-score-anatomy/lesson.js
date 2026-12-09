@@ -968,7 +968,8 @@
       ['note', 'rest', 'dash', 'barline', 'final', 'lyrics'].forEach(function (p) { recap.appendChild(item(p)); });
       stage.appendChild(h('div', { class: 'panel' }, recap,
         h('div', { class: 'row center', style: { marginTop: '18px' } },
-          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/' + L.lesson.id + '/quiz' }, '✎ ' + tk('slides.summary.cta')))));
+          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/' + L.lesson.id + '/quiz' }, '✎ ' + tk('slides.summary.cta')),
+          h('a', { class: 'btn btn-lg', href: '#/lesson/' + L.lesson.id + '/practice' }, '🎯 ' + t('quiz.practiceLink')))));
       return {};
     }
   });
@@ -1000,5 +1001,230 @@
     }
   ];
 
-  MT.registerLesson({ id: '1-1', code: '1.1', chapter: 1, key: K, slides: slides, quiz: quiz });
+  /* ------------------------------------------------------------------ */
+  /* extra practice: question generators (fresh questions every time)     */
+  /* Levels: 1 = basic, 2 = harder, 3 = advanced.                         */
+  /* ------------------------------------------------------------------ */
+
+  var P = MT.Practice;
+  function pk(key, params) { return tk('practice.' + key, params); }
+  function pkf(key, i, params) { return P.fmt(pk(key)[i], params || {}); }
+  function solfOf(d) { return tk('slides.notes.solfege')[d - 1]; }
+  var SONG_IDS = ['twinkle', 'jingle', 'ode', 'mary', 'tigers'];
+  var LETTER_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var NAT = [0, 2, 4, 5, 7, 9, 11];
+  var TF_ANSWERS = [false, true, true, false, true, false, true, true, false, true, true, false];
+  var BAR_PATTERNS = ['1 2 3 4', '5 - 3 -', '1 1 5 5', '6 6 5 -', '4 4 3 3', '2 2 1 -', '3 - - -', '5 5 6 5',
+    '1 - 0 1', '3 4 5 -', '6 5 4 3', '2 - 0 0', '1 3 5 3', '4 - 2 -'];
+
+  /** Correctly spelled major scale: majorScale('G') -> ['G', 'A', 'B', 'C', 'D', 'E', 'F♯'] */
+  function majorScale(key) {
+    var acc = key.charAt(0) === 'b' ? -1 : key.charAt(0) === '#' ? 1 : 0;
+    var li0 = LETTER_NAMES.indexOf(key.replace(/^[b#]/, ''));
+    var tonic = (NAT[li0] + acc + 12) % 12;
+    var out = [];
+    for (var d = 1; d <= 7; d++) {
+      var li = (li0 + d - 1) % 7;
+      var diff = ((tonic + DEG[d]) % 12 - NAT[li] + 12) % 12;
+      out.push(LETTER_NAMES[li] + (diff === 1 ? '♯' : diff === 11 ? '♭' : ''));
+    }
+    return out;
+  }
+
+  function randomMelody(nBars) {
+    var bars = [];
+    for (var i = 0; i < nBars; i++) bars.push(P.pick(BAR_PATTERNS));
+    var lines = [];
+    for (var j = 0; j < nBars; j += 4) lines.push(bars.slice(j, j + 4).join(' | ') + (j + 4 >= nBars ? ' |]' : ' |'));
+    return lines.join('\n');
+  }
+
+  function countBarsGen(id, level, min, max) {
+    return {
+      id: id, level: level, make: function () {
+        var n = P.int(min, max);
+        var music = randomMelody(n);
+        var others = [n - 2, n - 1, n + 1, n + 2, n + 4].filter(function (x) { return x >= 2; });
+        var q = P.choice({
+          correct: n, others: others, keepOrder: function (a, b) { return a - b; }, sig: music,
+          label: function (x) { return String(x); },
+          prompt: function () { return pk('bars'); },
+          explain: function () { return pk('barsExplain', { n: n }); }
+        });
+        q.visual = function (el) { J.render(el, { key: 'C', time: [4, 4], music: music }, { header: false }); };
+        return q;
+      }
+    };
+  }
+
+  var practice = [
+    { id: 'tapPart', level: 1, make: function () {
+      var sid = P.pick(SONG_IDS);
+      var parts = ['title', 'source', 'key', 'time', 'tempo', 'final', 'barline'];
+      if (sid === 'twinkle') parts.push('lyrics');
+      var part = P.pick(parts);
+      return {
+        type: 'hotspot', answer: part, sig: sid + part,
+        score: function () { return song(sid); }, render: part === 'final' ? {} : { lines: 1 },
+        texts: function () { return { prompt: pk('tapPart', { part: partName(part) }), explain: tk('parts.' + part + '.desc') }; }
+      };
+    } },
+
+    { id: 'zone', level: 1, make: function () {
+      var part = P.pick(['title', 'source', 'key', 'time', 'tempo', 'note', 'barline', 'final', 'lyrics']);
+      var header = HEADER.indexOf(part) >= 0;
+      return P.choice({
+        correct: header ? 0 : 1, others: [0, 1], n: 2, keepOrder: true, sig: part,
+        label: function (i) { return pk('zoneOptions')[i]; },
+        prompt: function () { return pk('zone', { part: partName(part) }); },
+        explain: function () { return pk(header ? 'zoneHeader' : 'zoneBody', { part: partName(part) }); }
+      });
+    } },
+
+    { id: 'keyDo', level: 1, make: function () {
+      var key = P.pick(KEYS);
+      return P.choice({
+        correct: key, others: KEYS, sig: key,
+        label: function (k) { return J.keyLabel(k); },
+        prompt: function () { return pk('keyDo', { key: J.keyLabel(key) }); },
+        explain: function () { return pk('keyDoExplain', { key: J.keyLabel(key) }); }
+      });
+    } },
+
+    { id: 'beats', level: 1, make: function () {
+      var a = P.pick([2, 3, 4]);
+      return P.choice({
+        correct: a, others: [2, 3, 4, 1], n: 4, keepOrder: function (x, y) { return x - y; }, sig: String(a),
+        label: function (x) { return String(x); },
+        prompt: function () { return pk('beats', { a: a }); },
+        explain: function () { return pk('beatsExplain', { a: a }); }
+      });
+    } },
+
+    { id: 'bpm', level: 1, make: function () {
+      var bpm = P.pick([60, 72, 88, 96, 108, 120, 132]);
+      return P.choice({
+        correct: 0, others: [0, 1, 2, 3], sig: String(bpm),
+        label: function (i) { return pkf('bpmOptions', i, { bpm: bpm }); },
+        prompt: function () { return pk('bpm', { bpm: bpm }); },
+        explain: function () { return pk('bpmExplain', { bpm: bpm }); }
+      });
+    } },
+
+    { id: 'faster', level: 1, make: function () {
+      var pair = P.sample([60, 66, 72, 80, 88, 96, 108, 120, 132, 144], 2);
+      var fast = Math.max(pair[0], pair[1]), slow = Math.min(pair[0], pair[1]);
+      return P.choice({
+        correct: fast, others: [slow], n: 2, sig: fast + '/' + slow,
+        label: function (x) { return '`♩= ' + x + '`'; },
+        prompt: function () { return pk('faster'); },
+        explain: function () { return pk('fasterExplain', { fast: fast, slow: slow }); }
+      });
+    } },
+
+    { id: 'credits', level: 1, make: function () {
+      var two = P.sample([0, 1, 2, 3, 4, 5], 2);
+      var role = P.pick(['melody', 'words']);
+      var names = function () { return pk('names'); };
+      return P.choice({
+        correct: role === 'melody' ? 'b' : 'a', others: ['a', 'b', 'both', 'none'], n: 4, sig: two.join() + role,
+        label: function (id) {
+          if (id === 'a') return names()[two[0]];
+          if (id === 'b') return names()[two[1]];
+          return pk(id === 'both' ? 'creditsBoth' : 'creditsNone');
+        },
+        prompt: function () { return pk('credits', { a: names()[two[0]], b: names()[two[1]], role: pk(role === 'melody' ? 'roleMelody' : 'roleWords') }); },
+        explain: function () { return pk('creditsExplain', { a: names()[two[0]], b: names()[two[1]] }); }
+      });
+    } },
+
+    { id: 'tf', level: 2, make: function () {
+      var i = P.int(0, TF_ANSWERS.length - 1);
+      return P.truefalse({
+        answer: TF_ANSWERS[i], sig: String(i),
+        prompt: function () { return pk('tf')[i].s; },
+        explain: function () { return pk('tf')[i].e; }
+      });
+    } },
+
+    { id: 'beatNote', level: 2, make: function () {
+      var a = P.pick([2, 3, 4]);
+      return P.choice({
+        correct: 0, others: [0, 1, 2, 3], sig: String(a),
+        label: function (i) { return pk('beatNoteOptions')[i]; },
+        prompt: function () { return pk('beatNote', { a: a }); },
+        explain: function () { return pk('beatNoteExplain'); }
+      });
+    } },
+
+    { id: 'tempoWord', level: 2, make: function () {
+      var i = P.int(0, 4);
+      return P.choice({
+        correct: i, others: [0, 1, 2, 3, 4], sig: String(i),
+        label: function (k) { return pk('tempoWords')[k]; },
+        prompt: function () { return pk('tempoWord', { meaning: pk('tempoMeaning')[i] }); },
+        explain: function () { return pk('tempoWordExplain', { word: pk('tempoWords')[i], meaning: pk('tempoMeaning')[i] }); }
+      });
+    } },
+
+    countBarsGen('bars', 2, 3, 8),
+
+    { id: 'match', level: 2, make: function () {
+      var key = P.pick(KEYS), a = P.pick([2, 3, 4]), bpm = P.pick([72, 88, 96, 120]);
+      var ALL = {
+        key: '<span class="sym-big">1 = ' + J.keyLabel(key) + '</span>',
+        time: FRAC(a, 4),
+        tempo: '<span class="sym-big">♩= ' + bpm + '</span>',
+        rest: '<span class="sym-big">0</span>',
+        dash: '<span class="sym-big">–</span>',
+        final: FINAL_SVG
+      };
+      var chosen = P.sample(Object.keys(ALL), 4);
+      return {
+        type: 'match', sig: chosen.join(), left: chosen.map(function (p) { return ALL[p]; }),
+        texts: function () { return { prompt: pk('match'), right: chosen.map(partName), explain: pk('matchExplain') }; }
+      };
+    } },
+
+    { id: 'meter', level: 2, make: function () {
+      var a = P.pick([2, 3, 4]);
+      var bpm = P.int(88, 120);
+      return P.choice({
+        type: 'listen', correct: a, others: [2, 3, 4], n: 3, keepOrder: function (x, y) { return x - y; }, sig: a + '@' + bpm,
+        play: function (done) { return playMeter(a, 4, done, bpm); },
+        label: function (x) { return '`' + x + '/4`'; },
+        prompt: function () { return pk('meter'); },
+        explain: function () { return pk('meterExplain', { a: a }); }
+      });
+    } },
+
+    { id: 'keyMap', level: 3, make: function () {
+      var key = P.pick(KEYS), d = P.int(2, 7);
+      var sc = majorScale(key);
+      var ans = sc[d - 1];
+      var twin = ans.length > 1 ? ans.charAt(0) : ans + '♯'; // F♯ <-> F: the tempting wrong answer
+      return P.choice({
+        correct: ans, others: sc.concat([twin]), sig: key + d,
+        label: function (x) { return x; },
+        prompt: function () { return pk('keyMap', { key: J.keyLabel(key), deg: d, solf: solfOf(d) }); },
+        explain: function () { return pk('keyMapExplain', { key: J.keyLabel(key), scale: sc.join(' '), deg: d, ans: ans }); }
+      });
+    } },
+
+    { id: 'keyMapReverse', level: 3, make: function () {
+      var key = P.pick(KEYS), d = P.int(2, 7);
+      var sc = majorScale(key);
+      return P.choice({
+        correct: d, others: [1, 2, 3, 4, 5, 6, 7], sig: key + d,
+        label: function (x) { return '`' + x + '` (' + solfOf(x) + ')'; },
+        prompt: function () { return pk('keyMapReverse', { key: J.keyLabel(key), letter: sc[d - 1] }); },
+        explain: function () { return pk('keyMapExplain', { key: J.keyLabel(key), scale: sc.join(' '), deg: d, ans: sc[d - 1] }); }
+      });
+    } },
+
+    countBarsGen('barsHard', 3, 9, 14)
+  ];
+
+  MT.registerLesson({ id: '1-1', code: '1.1', chapter: 1, key: K, slides: slides, quiz: quiz, practice: practice,
+    _test: { majorScale: majorScale } });
 })();

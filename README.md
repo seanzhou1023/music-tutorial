@@ -8,6 +8,8 @@ It's a **pure static site** (HTML + CSS + vanilla JavaScript) with no build step
 dependencies, so it runs on **GitHub Pages** as-is and also works when opening `index.html`
 directly from disk.
 
+Every lesson ends with a quiz, plus an **Extra practice** mode that generates fresh question sets (10 / 25 / 50 questions) that get harder as you go, for learners who want more.
+
 See [DESIGN.md](DESIGN.md) for the reusable architecture and style guide.
 
 ## Curriculum Roadmap

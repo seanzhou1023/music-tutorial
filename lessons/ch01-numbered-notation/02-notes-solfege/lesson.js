@@ -906,7 +906,8 @@
       });
       stage.appendChild(h('div', { class: 'panel' }, recap,
         h('div', { class: 'row center', style: { marginTop: '18px' } },
-          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/' + L.lesson.id + '/quiz' }, '✎ ' + tk('slides.summary.cta')))));
+          h('a', { class: 'btn btn-primary btn-lg', href: '#/lesson/' + L.lesson.id + '/quiz' }, '✎ ' + tk('slides.summary.cta')),
+          h('a', { class: 'btn btn-lg', href: '#/lesson/' + L.lesson.id + '/practice' }, '🎯 ' + t('quiz.practiceLink')))));
       return {};
     }
   });
@@ -938,5 +939,209 @@
     { id: 'q10', type: 'choice', answer: 0 }
   ];
 
-  MT.registerLesson({ id: '1-2', code: '1.2', chapter: 1, key: K, slides: slides, quiz: quiz });
+  /* ------------------------------------------------------------------ */
+  /* extra practice: question generators (fresh questions every time)     */
+  /* Levels: 1 = basic, 2 = harder, 3 = advanced.                         */
+  /* Scale positions 0..7 = 1 2 3 4 5 6 7 1̇ (high do).                    */
+  /* ------------------------------------------------------------------ */
+
+  var P = MT.Practice;
+  function pk(key, params) { return tk('practice.' + key, params); }
+  var LETTERS7 = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var HL = ['higher', 'lower', 'same'];
+  var CONTOUR = ['up', 'down', 'same'];
+  var TF_ANSWERS = [true, false, true, false, true, true, false, true, true, true, false, false];
+  var PHRASES = [
+    '3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2_ X - |]',
+    '1 1 5 5 | 6 6 5 - | 4 4 3 3 | 2 2 X - |]',
+    '3 2 1 2 | 3 3 3 - | 2 2 3 2 | X - - - |]',
+    '5 5 6 5 | 3 - 1 - | 2 2 3 2 | X - - - |]'
+  ];
+
+  function noteText(i) { return numText(SCALE[i][0], SCALE[i][1]); }           // "1" … "7", "1̇"
+  function noteName(i) { return i === 7 ? tk('slides.scale.highDo') : solf()[i]; }
+  function letterOf(i) { return LETTERS7[i % 7]; }
+  function code(s) { return '`' + s + '`'; }
+  function tok(i) { return { d: SCALE[i][0], oct: SCALE[i][1] }; }
+  function melodyText(idx) { return code(idx.map(noteText).join(' ')); }
+
+  /** 3–4 notes that move up step-wise (1 or 2 scale steps at a time). */
+  function risingLine() {
+    var len = P.pick([3, 4]);
+    var steps = [];
+    for (var k = 0; k < len - 1; k++) steps.push(P.pick([1, 1, 2]));
+    var total = steps.reduce(function (a, b) { return a + b; }, 0);
+    var idx = [P.int(0, 7 - total)];
+    steps.forEach(function (s) { idx.push(idx[idx.length - 1] + s); });
+    return idx;
+  }
+
+  var practice = [
+    { id: 'numToSolf', level: 1, make: function () {
+      var d = P.int(1, 7);
+      return P.choice({
+        correct: d, others: [1, 2, 3, 4, 5, 6, 7], sig: String(d),
+        label: function (x) { return solf()[x - 1]; },
+        prompt: function () { return pk('numToSolf', { n: d }); },
+        explain: function () { return pk('numToSolfExplain', { n: d, s: solf()[d - 1] }); }
+      });
+    } },
+
+    { id: 'solfToNum', level: 1, make: function () {
+      var d = P.int(1, 7);
+      return P.choice({
+        correct: d, others: [1, 2, 3, 4, 5, 6, 7], sig: String(d),
+        label: function (x) { return code(x); },
+        prompt: function () { return pk('solfToNum', { s: solf()[d - 1] }); },
+        explain: function () { return pk('solfToNumExplain', { n: d, s: solf()[d - 1] }); }
+      });
+    } },
+
+    { id: 'higher', level: 1, make: function () {
+      var two = P.sample([0, 1, 2, 3, 4, 5, 6, 7], 2);
+      var hi = Math.max(two[0], two[1]), lo = Math.min(two[0], two[1]);
+      return P.choice({
+        correct: hi, others: [lo], n: 2, sig: hi + '/' + lo,
+        label: function (i) { return code(noteText(i)) + ' (' + noteName(i) + ')'; },
+        prompt: function () { return pk('higher'); },
+        explain: function () { return pk('higherExplain', { ans: code(noteText(hi)) }); }
+      });
+    } },
+
+    { id: 'pianoFind', level: 1, make: function () {
+      var L = P.pick(LETTERS7);
+      return {
+        type: 'piano', answer: L, sig: L,
+        texts: function () { return { prompt: pk('pianoFind', { L: L }), explain: pk('pianoWhere')[LETTERS7.indexOf(L)] }; }
+      };
+    } },
+
+    { id: 'tapNote', level: 1, make: function () {
+      var i = P.int(0, 7);
+      return {
+        type: 'hotspot', answerNotes: [i], sig: String(i),
+        score: function () { return scoreOf(SCALE_MUSIC); }, render: { header: false },
+        texts: function () { return { prompt: pk('tapNote', { s: noteName(i) }), explain: pk('tapNoteExplain', { s: noteName(i), n: code(noteText(i)) }) }; }
+      };
+    } },
+
+    { id: 'step', level: 2, make: function () {
+      var i = P.pick([0, 1, 2, 2, 3, 4, 5, 6, 6]); // the two half steps (3→4, 7→1̇) come up more often
+      var half = SEMI[i + 1] - SEMI[i] === 1;
+      var params = function () { return { a: code(noteText(i)), b: code(noteText(i + 1)), la: letterOf(i), lb: letterOf(i + 1) }; };
+      return P.choice({
+        correct: half ? 1 : 0, others: [0, 1], n: 2, keepOrder: true, sig: String(i),
+        label: function (x) { return pk('stepOptions')[x]; },
+        prompt: function () { return pk('step', params()); },
+        explain: function () { return pk(half ? 'stepHalf' : 'stepWhole', params()); }
+      });
+    } },
+
+    { id: 'tf', level: 2, make: function () {
+      var i = P.int(0, TF_ANSWERS.length - 1);
+      return P.truefalse({
+        answer: TF_ANSWERS[i], sig: String(i),
+        prompt: function () { return pk('tf')[i].s; },
+        explain: function () { return pk('tf')[i].e; }
+      });
+    } },
+
+    { id: 'listenHigher', level: 2, make: function () {
+      var kind = P.pick(['higher', 'higher', 'lower', 'lower', 'same']);
+      var a, b;
+      if (kind === 'same') { a = b = P.int(0, 7); }
+      else {
+        var two = P.sample([0, 1, 2, 3, 4, 5, 6, 7], 2).sort(function (x, y) { return x - y; });
+        a = kind === 'higher' ? two[0] : two[1];
+        b = kind === 'higher' ? two[1] : two[0];
+      }
+      return P.choice({
+        type: 'listen', correct: kind, others: HL, n: 3, sig: a + '>' + b,
+        keepOrder: function (x, y) { return HL.indexOf(x) - HL.indexOf(y); },
+        play: function (done) { return playToks([tok(a), tok(b)], { bpm: 80, onEnd: done }); },
+        label: function (k) { return pk('hlOptions')[HL.indexOf(k)]; },
+        prompt: function () { return pk('listenHigher'); },
+        explain: function () { return pk('listenHigherExplain', { a: code(noteText(a)), b: code(noteText(b)), ans: pk('hlOptions')[HL.indexOf(kind)] }); }
+      });
+    } },
+
+    { id: 'contour', level: 2, make: function () {
+      var kind = P.pick(CONTOUR);
+      var idx;
+      if (kind === 'up') idx = risingLine();
+      else if (kind === 'down') idx = risingLine().reverse();
+      else { var n = P.int(0, 7); idx = [n, n, n].concat(Math.random() < 0.5 ? [n] : []); }
+      return P.choice({
+        type: 'listen', correct: kind, others: CONTOUR, n: 3, sig: idx.join(),
+        keepOrder: function (x, y) { return CONTOUR.indexOf(x) - CONTOUR.indexOf(y); },
+        play: function (done) { return playToks(idx.map(tok), { bpm: 110, onEnd: done }); },
+        label: function (k) { return pk('contourOptions')[CONTOUR.indexOf(k)]; },
+        prompt: function () { return pk('contour'); },
+        explain: function () { return pk('contourExplain', { m: melodyText(idx) }); }
+      });
+    } },
+
+    { id: 'match', level: 2, make: function () {
+      var degs = P.sample([1, 2, 3, 4, 5, 6, 7], 4);
+      return {
+        type: 'match', sig: degs.join(), left: degs.map(function (d) { return big(String(d)); }),
+        texts: function () { return { prompt: pk('match'), right: degs.map(function (d) { return solf()[d - 1]; }), explain: pk('matchExplain') }; }
+      };
+    } },
+
+    { id: 'halfCount', level: 3, make: function () {
+      var two = P.sample([0, 1, 2, 3, 4, 5, 6, 7], 2).sort(function (x, y) { return x - y; });
+      var a = two[0], b = two[1];
+      var n = SEMI[b] - SEMI[a];
+      var others = [n - 2, n - 1, n + 1, n + 2, n + 3].filter(function (x) { return x >= 1 && x <= 12; });
+      return P.choice({
+        correct: n, others: others, keepOrder: function (x, y) { return x - y; }, sig: a + '-' + b,
+        label: function (x) { return String(x); },
+        prompt: function () { return pk('halfCount', { a: code(noteText(a)) + ' (' + noteName(a) + ')', b: code(noteText(b)) + ' (' + noteName(b) + ')' }); },
+        explain: function () { return pk('halfCountExplain', { la: letterOf(a), lb: letterOf(b), n: n }); }
+      });
+    } },
+
+    { id: 'echo', level: 3, make: function () {
+      // A 4-note melody that moves by small steps, plus two look-alike distractors.
+      var m = [P.int(0, 5)];
+      while (m.length < 4) {
+        var next = m[m.length - 1] + P.pick([-2, -1, 1, 1, 2]);
+        if (next >= 0 && next <= 7) m.push(next);
+      }
+      var key = function (x) { return x.join(' '); };
+      var cands = [];
+      var rev = m.slice().reverse();
+      if (key(rev) !== key(m)) cands.push(rev);
+      for (var tries = 0; cands.length < 4 && tries < 40; tries++) {
+        var c = m.slice();
+        var pos = P.int(1, 3);
+        c[pos] = Math.max(0, Math.min(7, c[pos] + P.pick([-2, -1, 1, 2])));
+        if (key(c) !== key(m) && !cands.some(function (x) { return key(x) === key(c); })) cands.push(c);
+      }
+      var all = [m].concat(cands.slice(0, 2));
+      return P.choice({
+        type: 'listen', correct: 0, others: [0, 1, 2], n: 3, sig: key(m),
+        play: function (done) { return playToks(m.map(tok), { bpm: 100, onEnd: done }); },
+        label: function (i) { return melodyText(all[i]); },
+        prompt: function () { return pk('echo'); },
+        explain: function () { return pk('echoExplain', { m: melodyText(m) }); }
+      });
+    } },
+
+    { id: 'home', level: 3, make: function () {
+      var finished = Math.random() < 0.5;
+      var end = finished ? 1 : P.pick([2, 5, 7]);
+      var music = P.pick(PHRASES).replace('X', String(end));
+      return P.choice({
+        type: 'listen', correct: finished ? 0 : 1, others: [0, 1], n: 2, keepOrder: true, sig: music,
+        play: function (done) { return A.play(J.toEvents(J.parse(music), { key: 'C' }), { bpm: 120, onEnd: done }); },
+        label: function (x) { return pk('homeOptions')[x]; },
+        prompt: function () { return pk('home'); },
+        explain: function () { return finished ? pk('homeYes') : pk('homeNo', { n: end, s: solf()[end - 1] }); }
+      });
+    } }
+  ];
+
+  MT.registerLesson({ id: '1-2', code: '1.2', chapter: 1, key: K, slides: slides, quiz: quiz, practice: practice });
 })();

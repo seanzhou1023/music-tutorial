@@ -51,6 +51,8 @@
         delete all[k].quizBest;
         delete all[k].quizLast;
         delete all[k].completed;
+        delete all[k].practiceBest;
+        delete all[k].practiceLast;
         if (!Object.keys(all[k]).length) delete all[k];
       } else {
         delete all[k];
@@ -64,8 +66,8 @@
   function hasProgress(id, what) {
     var p = getProgress(id);
     var attempt = !!(MT.QuizView && MT.QuizView.hasSession && MT.QuizView.hasSession(id));
-    if (what === 'quiz') return p.quizBest !== undefined || attempt;
-    return p.max !== undefined || p.quizBest !== undefined || attempt;
+    if (what === 'quiz') return p.quizBest !== undefined || p.practiceBest !== undefined || attempt;
+    return p.max !== undefined || p.quizBest !== undefined || p.practiceBest !== undefined || attempt;
   }
   MT.progress = { get: getProgress, save: saveProgress, clear: clearProgress, has: hasProgress };
 

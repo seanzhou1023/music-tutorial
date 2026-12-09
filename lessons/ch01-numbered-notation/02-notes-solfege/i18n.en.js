@@ -258,6 +258,60 @@ MT.i18n.add('en', {
         options: ['High do: `1` with a dot above', '`8`', '`0`', 'Low do: `1` with a dot below'],
         explain: 'Numbered notation only uses 1–7. After `7` comes **do** again, one octave higher, written as `1` with a dot above.'
       }
+    },
+    practice: {
+      numToSolf: 'How do you sing `{{n}}`?',
+      numToSolfExplain: '`{{n}}` is sung **{{s}}**.',
+      solfToNum: 'Which number is sung **{{s}}**?',
+      solfToNumExplain: '**{{s}}** is written `{{n}}`.',
+      higher: 'Which note is **higher**?',
+      higherExplain: 'Bigger numbers are higher, and high do (`1̇`) is above all of `1`–`7`. So **{{ans}}** is higher.',
+      pianoFind: 'Tap any **{{L}}** key.',
+      pianoWhere: [
+        'C is just left of each group of 2 black keys.',
+        'D sits between the 2 black keys.',
+        'E is just right of the 2 black keys.',
+        'F is just left of each group of 3 black keys.',
+        'G is in the first gap of the 3 black keys.',
+        'A is in the second gap of the 3 black keys.',
+        'B is just right of the 3 black keys.'
+      ],
+      tapNote: 'Tap the note sung **{{s}}**.',
+      tapNoteExplain: '**{{s}}** is {{n}}.',
+      step: 'Is {{a}} → {{b}} a whole step or a half step?',
+      stepOptions: ['A whole step', 'A half step'],
+      stepWhole: '{{a}} → {{b}} ({{la}} → {{lb}} on the piano) is a **whole step**: there’s a black key in between.',
+      stepHalf: '{{a}} → {{b}} ({{la}} → {{lb}} on the piano) is a **half step**: the two keys are right next to each other.',
+      listenHigher: 'Listen to the two notes. Is the second note higher, lower, or the same?',
+      hlOptions: ['Higher', 'Lower', 'The same'],
+      listenHigherExplain: 'You heard {{a}} then {{b}}: **{{ans}}**.',
+      contour: 'Listen: does this melody go up, down, or stay the same?',
+      contourOptions: ['↗ Up', '↘ Down', '→ Same'],
+      contourExplain: 'It was {{m}}.',
+      match: 'Match each number with its singing name.',
+      matchExplain: '`1` do · `2` re · `3` mi · `4` fa · `5` sol · `6` la · `7` ti.',
+      halfCount: 'How many half steps is it from {{a}} up to {{b}}?',
+      halfCountExplain: 'Count every key on the way, black keys too: {{la}} → {{lb}} is **{{n}}** half steps. (A whole step is 2 half steps; mi → fa and ti → do are 1 each.)',
+      echo: 'Listen: which melody did you hear?',
+      echoExplain: 'It was {{m}}.',
+      home: 'Listen to the whole phrase. Does it sound **finished**?',
+      homeOptions: ['Yes, it comes home', 'No, it’s left hanging'],
+      homeYes: 'It ends on **1 (do)**, the home note, so it sounds finished.',
+      homeNo: 'It ends on `{{n}}` ({{s}}), not on do, so it sounds unfinished.',
+      tf: [
+        { s: '`5` is sung sol.', e: 'True: do re mi fa **sol**.' },
+        { s: '`3 → 4` (mi → fa) is a whole step.', e: 'False: mi → fa is a **half step**; there’s no black key between E and F.' },
+        { s: 'High do is written as `1` with a dot above it.', e: 'True: `1̇`.' },
+        { s: 'C is just left of the group of 3 black keys.', e: 'False: C is just left of the group of **2** black keys. F is left of the 3.' },
+        { s: 'There is no black key between E and F.', e: 'True: that’s why E → F (mi → fa) is a half step.' },
+        { s: 'One octave, from C up to the next C, has 12 keys (7 white + 5 black).', e: 'True.' },
+        { s: 'Melodies usually sound finished when they end on `5` (sol).', e: 'False: they sound finished on **1 (do)**, the home note.' },
+        { s: 'From `1` to `7`, bigger numbers sound higher.', e: 'True.' },
+        { s: '`7 → 1̇` (ti → high do) is a half step.', e: 'True: B and C have no black key between them.' },
+        { s: 'Black keys come in groups of 2 and 3.', e: 'True: that pattern is your map of the keyboard.' },
+        { s: '`6` is sung mi.', e: 'False: `6` is sung **la**; mi is `3`.' },
+        { s: 'Repeated numbers mean the melody goes up.', e: 'False: repeated numbers mean the pitch stays the same.' }
+      ]
     }
   }
 });

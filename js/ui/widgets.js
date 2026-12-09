@@ -371,26 +371,41 @@
 
   /**
    * Small popover menu attached to a trigger button.
-   * items: [{ label, icon, danger, onSelect }]. Closes on outside click, Esc or selection.
+   * items: [{ label, icon, danger, disabled, note, onSelect }], or a function returning them
+   * (called each time the menu opens, so states are always current).
+   * Closes on outside click, Esc or selection.
    */
   function popMenu(trigger, items) {
     var menu = h('div', { class: 'pop-menu', role: 'menu' });
     var open = false;
-    items.forEach(function (it) {
-      var b = h('button', { type: 'button', role: 'menuitem', class: 'pop-item' + (it.danger ? ' danger' : '') },
-        it.icon ? h('span', { class: 'ico', 'aria-hidden': 'true' }, it.icon) : null, it.label);
-      b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); hide(); it.onSelect(); });
-      menu.appendChild(b);
-    });
+    function build() {
+      util.clear(menu);
+      (typeof items === 'function' ? items() : items).forEach(function (it) {
+        var b = h('button', {
+          type: 'button', role: 'menuitem', class: 'pop-item' + (it.danger ? ' danger' : ''),
+          disabled: !!it.disabled, 'aria-disabled': it.disabled ? 'true' : null
+        },
+        it.icon ? h('span', { class: 'ico', 'aria-hidden': 'true' }, it.icon) : null,
+        h('span', { class: 'pop-text' }, it.label, it.note ? h('small', null, it.note) : null));
+        b.addEventListener('click', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          if (it.disabled) return;
+          hide();
+          it.onSelect();
+        });
+        menu.appendChild(b);
+      });
+    }
     function onDoc(ev) { if (!menu.contains(ev.target) && ev.target !== trigger) hide(); }
     function onKey(ev) { if (ev.key === 'Escape') { hide(); trigger.focus(); } }
     function show() {
+      build();
       open = true;
       menu.classList.add('open');
       trigger.setAttribute('aria-expanded', 'true');
       document.addEventListener('click', onDoc, true);
       document.addEventListener('keydown', onKey);
-      var first = menu.querySelector('button');
+      var first = menu.querySelector('button:not([disabled])');
       if (first) first.focus();
     }
     function hide() {
@@ -447,16 +462,22 @@
       return askReset(t('reset.courseTitle'), t('reset.courseMsg'), function () { MT.progress.clear(null, 'all'); }, onDone);
     },
     /**
-     * "⋯" progress menu for one lesson: Restart lesson (+ Clear quiz score when there is one).
+     * "⋯" progress menu for one lesson: Restart lesson + Clear quiz score.
+     * "Clear quiz score" is always listed, greyed out when there's no quiz score yet.
      * o: { onLesson, onQuiz } run after the matching reset. Returns null when there's nothing to reset.
      */
     menu: function (l, o) {
       o = o || {};
       if (!MT.progress.has(l.id)) return null;
       var trigger = h('button', { type: 'button', class: 'card-menu-btn', title: t('reset.menu'), 'aria-label': t('reset.menu') + ': ' + l.code }, '⋯');
-      var items = [{ label: t('reset.lesson'), icon: '↺', danger: true, onSelect: function () { Reset.lesson(l, o.onLesson); } }];
-      if (MT.progress.has(l.id, 'quiz')) items.push({ label: t('reset.quiz'), icon: '✎', onSelect: function () { Reset.quiz(l, o.onQuiz); } });
-      var menu = popMenu(trigger, items);
+      var menu = popMenu(trigger, function () {
+        var hasQuiz = MT.progress.has(l.id, 'quiz');
+        return [
+          { label: t('reset.lesson'), icon: '↺', danger: true, onSelect: function () { Reset.lesson(l, o.onLesson); } },
+          { label: t('reset.quiz'), icon: '✎', disabled: !hasQuiz, note: hasQuiz ? null : t('reset.noQuiz'),
+            onSelect: function () { Reset.quiz(l, o.onQuiz); } }
+        ];
+      });
       return h('span', { class: 'menu-anchor' }, trigger, menu.el);
     }
   };
